@@ -10,6 +10,9 @@ The checks:
 the shared sandbox is left clean.
 
 ```bash
+# 0. Dev dependencies (axe-core, pinned in package-lock.json; .npmrc refuses releases < 7 days old).
+npm ci
+
 # 1. Build the plugin, copy it into the sandbox, and activate it.
 bin/build.sh all 0.3.0-dev
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
@@ -39,7 +42,7 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - remove, after which the front end is inert.
 3. `fixtures.php synthetic`, which captures a small synthetic alternate sheet through `SheetStore`,
    so the active style of the shared sandbox is never changed.
-4. `front.e2e.js` (26 checks), each in a fresh browser context:
+4. `front.e2e.js` (29 checks), each in a fresh browser context:
    - auto with OS light and with OS dark;
    - live OS switch, and the `darkmode:change` detail;
    - an explicit choice overrides the OS and survives a reload;
@@ -51,13 +54,23 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - icon button: aria-label follows the preference, clicks cycle light → dark → auto, one icon
      is visible at a time;
    - three buttons: stay in sync with the other toggle, aria-checked and roving tabindex, the
-     owner's label, ArrowRight/ArrowLeft select and focus the option and wrap around, the choice
+     owner's label, icon and label on one line whatever the stylesheet order, ArrowRight/ArrowLeft select and focus the option and wrap around, the choice
      survives a reload;
    - JavaScript disabled: the toggles stay hidden;
+   - **axe-core** (WCAG 2.x A/AA) on both toggles, in light and in dark. In dark, `color-contrast`
+     is off because the synthetic sheet only swaps a few colours;
    - inverse logo, in light, dark, and no JavaScript with OS dark. The test injects YOOtheme's
      header-logo markup instead of changing the sandbox's logo settings.
+5. `builder.e2e.js` (8 checks), in the real YOOtheme customizer, in its own tab:
+   - the customizer preview carries none of the scheme-switching head tags;
+   - the element library lists "Color Scheme Toggle" with its icon;
+   - "Add Element" inserts it (builder tree and live preview);
+   - "Show labels" is disabled for the icon button and enabled for three buttons;
+   - an edited label reaches the live preview before saving;
+   - "Save Layout" persists, and the public page then renders one more toggle, as three buttons,
+     with the edited label.
 
-### Joomla (34 checks)
+### Joomla (45 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -69,20 +82,19 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - the "still the captured one" warning;
   - the alternate link appears on the front end;
   - remove, after which the front end is inert.
-- `front.e2e.js` (26 checks): the same file as on WordPress, with the URLs filled in by `run.sh`.
+- `front.e2e.js` (29 checks) and `builder.e2e.js` (8 checks): the same files as on WordPress, with
+  the URLs and the template style filled in by `run.sh`.
 
 ## Gaps
 
-- **Builder UI:** a manual probe confirmed that the element is registered in the customizer data
-  (title, group, icon). Dragging it into a layout and editing its fields were not automated.
-- **axe:** no axe-core run, because it is not installed here. Roles, labels, focus and the keyboard
-  are checked above.
-- **Customizer preview:** the listener skips the customizer (`app.isCustomizer`), but no test checks it.
+- **Builder UI:** the element is inserted with "Add Element", not dragged from the library. Drag
+  and drop goes through the same insert code in YOOtheme, but it is not exercised.
+- **axe in dark:** `color-contrast` is skipped on the synthetic sheet. Real-style contrast is the
+  site owner's palette, measured in `../../spike/`.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only.
 - **Firefox** and **Safari**: only Chromium runs here.
 - **Joomla, several YOOtheme styles:** the sandbox has one style (id 13). The per-style state is
   exercised only for that id.
-- **Joomla builder UI:** not probed. The element uses the same core registration as on WordPress.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.

@@ -126,6 +126,9 @@ async page => {
     const checked = await radios.evaluateAll(rs => rs.map(r => r.getAttribute('aria-checked') + '/' + r.tabIndex));
     check('three buttons: stay in sync with other toggles (dark checked, roving tabindex)', JSON.stringify(checked) === JSON.stringify(['false/-1', 'true/0', 'false/-1']), JSON.stringify(checked));
     check('three buttons: owner label used', (await radios.first().innerText()).trim() === 'Claro', await radios.first().innerText());
+    // Joomla loads toggle.css before the theme sheet; .uk-button must not win on order alone.
+    const display = await radios.first().evaluate(el => getComputedStyle(el).display);
+    check('three buttons: icon and label on one line (beats .uk-button in any sheet order)', display === 'inline-flex', display);
 
     await radios.nth(1).focus();
     await p.keyboard.press('ArrowRight');
@@ -146,6 +149,28 @@ async page => {
     const visible = await p.evaluate(() => [...document.querySelectorAll('[data-darkmode-toggle]')].map(e => getComputedStyle(e).display));
     check('no JavaScript: toggles stay hidden', visible.length === 2 && visible.every(d => d === 'none'), JSON.stringify(visible));
   });
+
+  // ---- Accessibility: axe-core (WCAG 2.0/2.1/2.2 A + AA) on both toggles ----
+  // Light uses the real YOOtheme style, so every rule runs. Dark uses the synthetic e2e sheet (no
+  // UIkit styling), so colour contrast is skipped there: in production it depends on the owner's
+  // designed dark style.
+  const axe = async (p, disableContrast) => p.evaluate(async off => {
+    const r = await window.axe.run({ include: [['#e2e-icon'], ['#e2e-segmented']] }, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      rules: off ? { 'color-contrast': { enabled: false } } : {},
+    });
+    return { violations: r.violations.map(v => `${v.id} (${v.nodes.length})`), passes: r.passes.length };
+  }, disableContrast);
+
+  for (const scheme of ['light', 'dark']) {
+    await scenario({ colorScheme: scheme }, async p => {
+      await p.goto(TOGGLE);
+      await p.locator('#e2e-icon [data-darkmode-cycle]').waitFor({ state: 'visible' });
+      await p.addScriptTag({ path: 'AXE_PATH' });
+      const r = await axe(p, scheme === 'dark');
+      check(`axe ${scheme}: no WCAG A/AA violations on the toggles`, r.violations.length === 0 && r.passes > 0, JSON.stringify(r));
+    });
+  }
 
   // ---- M1: inverse logo ----
   // YOOtheme's header-logo markup (both images present, the inverse one with .uk-logo-inverse),

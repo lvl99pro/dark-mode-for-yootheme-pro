@@ -81,6 +81,13 @@ sed_value() {
     printf '%s' "${v//#/\\#}"
 }
 
+# axe-core comes from this repository's own lockfile (npm ci); the browser checks inject it.
+axe="$root/node_modules/axe-core/axe.min.js"
+if [[ ! -f "$axe" ]]; then
+    echo "e2e: $axe missing, run: npm ci" >&2
+    exit 2
+fi
+
 # The nearest .playwright/ scopes the session to this repository (never shared with other projects).
 mkdir -p "$root/.playwright"
 cd "$root"
@@ -92,7 +99,9 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     wp_fixture reset >/dev/null
     run admin.e2e.js wordpress-admin -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture synthetic >/dev/null
-    run front.e2e.js wordpress-front -e "s#TOGGLE_URL#${wp_toggle}#"
+    run front.e2e.js wordpress-front -e "s#TOGGLE_URL#${wp_toggle}#" -e "s#AXE_PATH#$(sed_value "$axe")#"
+    run builder.e2e.js wordpress-builder -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+        -e "s#TOGGLE_URL#${wp_toggle}#"
 fi
 
 if [[ "$target" == joomla || "$target" == all ]]; then
@@ -105,6 +114,10 @@ if [[ "$target" == joomla || "$target" == all ]]; then
     info="$(joomla_fixture synthetic)"
     run front.e2e.js joomla-front \
         -e "s#'http://localhost:8080'#'http://localhost:8090'#" \
+        -e "s#AXE_PATH#$(sed_value "$axe")#" \
+        -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
+    run builder.e2e.js joomla-builder -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+        -e "s#THEME_ID#$(json_field "$info" theme_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
 fi
 

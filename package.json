@@ -1,0 +1,12 @@
+{
+  "name": "darkmode-dev",
+  "private": true,
+  "description": "Dev-only tooling for Dark Mode for YOOtheme Pro (not shipped in the plugin).",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "test:js": "node --test tests/js/*.test.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1"
+  }
+}

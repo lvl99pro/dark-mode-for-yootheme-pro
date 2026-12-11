@@ -8,3 +8,4 @@
 /.playwright/
 /.playwright-cli/
 /spike/out/
+/node_modules/

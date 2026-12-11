@@ -9,7 +9,8 @@ html[data-color-scheme-pref="auto"] .darkmode-toggle__icon--auto,
 html[data-color-scheme-pref="light"] .darkmode-toggle__icon--light,
 html[data-color-scheme-pref="dark"] .darkmode-toggle__icon--dark { display: block; }
 
-/* Three buttons */
-.darkmode-toggle__option { display: inline-flex; align-items: center; gap: 6px; }
+/* Three buttons. Two classes so the rule beats .uk-button whatever the stylesheet order
+   (Joomla loads this file before the theme sheet, WordPress after). */
+.darkmode-toggle .darkmode-toggle__option { display: inline-flex; align-items: center; gap: 6px; }
 .darkmode-toggle__button:focus-visible,
 .darkmode-toggle__option:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

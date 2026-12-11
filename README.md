@@ -56,9 +56,10 @@ pages that contain a toggle.
 
 ```bash
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
+npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
 bin/build.sh all 0.3.0-dev  # -> dist/darkmode-{wordpress,joomla}-0.3.0-dev.zip
-tests/e2e/run.sh [wordpress|joomla|all]   # browser checks against the sandbox, see tests/e2e/README.md
+tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 
 Before pushing, also run:
