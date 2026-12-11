@@ -4,6 +4,7 @@
 //   reset     - remove captured files and state; (re)create the toggle test article
 //   synthetic - reset, then write a small synthetic alternate sheet and its state
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
+//   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
 //               compiled sheet) and capture the synthetic sheet for that second style only
 //   cleanup   - remove files, state and the test article; check the plugin row in
@@ -46,6 +47,15 @@ $stmt = $db->prepare("DELETE FROM {$p}content WHERE alias = ?");
 $stmt->bind_param('s', $alias);
 $stmt->execute();
 
+// Generated test images for the darkimages mode (see darkImageNodes in fixtures.php).
+$imageDir = "{$root}/images/darkmode-e2e";
+foreach (glob("{$imageDir}/*") ?: [] as $file) {
+    unlink($file);
+}
+if (is_dir($imageDir)) {
+    rmdir($imageDir);
+}
+
 $url = null;
 if ($mode !== 'cleanup') {
     $el = static fn(string $type, array $props): array => ['type' => $type, 'props' => $props];
@@ -54,6 +64,7 @@ if ($mode !== 'cleanup') {
             'type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [
                 $el('darkmode_toggle', ['variant' => 'icon', 'id' => 'e2e-icon']),
                 $el('darkmode_toggle', ['variant' => 'segmented', 'show_labels' => true, 'id' => 'e2e-segmented', 'label_light' => 'Claro']),
+                ...($mode === 'darkimages' ? darkImageNodes($el, $imageDir, 'images/darkmode-e2e') : []),
             ]]],
         ]],
     ]]];
@@ -89,7 +100,7 @@ $synthetic = static function (int $id, string $extra = '') use ($db, $p, $root):
     $stmt->execute();
 };
 
-if ($mode === 'synthetic') {
+if ($mode === 'synthetic' || $mode === 'darkimages') {
     $synthetic($themeId);
 }
 
@@ -114,3 +125,23 @@ if ($mode === 'multistyle') {
 
 $extensionId = (int) $db->query("SELECT extension_id FROM {$p}extensions WHERE type = 'plugin' AND folder = 'system' AND element = 'darkmode'")->fetch_row()[0];
 echo json_encode(['mode' => $mode, 'theme_id' => $themeId, 'second_id' => $secondId, 'extension_id' => $extensionId, 'toggle_url' => $url]), "\n";
+
+// Same as darkImageNodes in fixtures.php (kept in sync by hand; the two scripts run in different containers).
+function darkImageNodes(callable $node, string $dir, string $rel): array
+{
+    @mkdir($dir, 0o755, true);
+    foreach (['light' => [250, 240, 200], 'dark' => [20, 30, 60]] as $name => $rgb) {
+        $im = imagecreatetruecolor(1600, 800);
+        imagefill($im, 0, 0, imagecolorallocate($im, ...$rgb));
+        imagejpeg($im, "{$dir}/hero-{$name}.jpg", 80);
+    }
+    file_put_contents("{$dir}/logo-dark.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#123"/></svg>');
+    @chown($dir, 'www-data');
+
+    return [
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-jpg', 'image_width' => 800, 'image_height' => 400]),
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/logo-dark.svg", 'image_alt' => 'e2e-svg']),
+        $node('panel', ['title' => 'e2e panel', 'image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-panel', 'image_width' => 400]),
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'image_alt' => 'e2e-plain', 'image_width' => 200]),
+    ];
+}

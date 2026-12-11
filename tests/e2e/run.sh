@@ -114,6 +114,9 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     wp_fixture lowcontrast >/dev/null
     run contrast.e2e.js wordpress-contrast -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
+    wp_fixture darkimages >/dev/null
+    run darkimages.e2e.js wordpress-darkimages -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+        -e "s#TOGGLE_URL#${wp_toggle}#"
 fi
 
 if [[ "$target" == joomla || "$target" == all ]]; then
@@ -156,6 +159,10 @@ if [[ "$target" == joomla || "$target" == all ]]; then
     run contrast.e2e.js joomla-contrast -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
+        -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
+    info="$(joomla_fixture darkimages)"
+    run darkimages.e2e.js joomla-darkimages -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+        -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
 fi
 

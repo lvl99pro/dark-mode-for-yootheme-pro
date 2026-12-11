@@ -5,6 +5,7 @@
 //   reset     - remove state and files; (re)create the toggle test page
 //   synthetic - reset, then capture a small synthetic alternate sheet through SheetStore
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
+//   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   cleanup   - remove state, files and the toggle test page (leaves the sandbox as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
@@ -31,11 +32,22 @@ if ($existing) {
     wp_delete_post($existing->ID, true);
 }
 
+// Generated test images (solid colours, not real artwork) for the darkimages mode.
+$uploads = wp_upload_dir(null, false);
+$imageDir = $uploads['basedir'] . '/darkmode-e2e';
+foreach (glob("{$imageDir}/*") ?: [] as $file) {
+    unlink($file);
+}
+if (is_dir($imageDir)) {
+    rmdir($imageDir);
+}
+
 if ($mode !== 'cleanup') {
     $node = static fn(string $type, array $props = [], array $children = []): array => array_filter(['type' => $type, 'props' => (object) $props, 'children' => $children], static fn($v) => $v !== []);
     $layout = $node('layout', [], [$node('section', ['style' => 'default'], [$node('row', [], [$node('column', [], [
         $node('darkmode_toggle', ['variant' => 'icon', 'id' => 'e2e-icon']),
         $node('darkmode_toggle', ['variant' => 'segmented', 'show_labels' => true, 'id' => 'e2e-segmented', 'label_light' => 'Claro']),
+        ...($mode === 'darkimages' ? darkImageNodes($node, $imageDir, 'wp-content/uploads/darkmode-e2e') : []),
     ])])])]);
     $id = wp_insert_post([
         'post_type' => 'page',
@@ -50,7 +62,7 @@ if ($mode !== 'cleanup') {
     }
 }
 
-if ($mode === 'synthetic' || $mode === 'lowcontrast') {
+if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages'], true)) {
     $src = sys_get_temp_dir() . '/darkmode-e2e-' . bin2hex(random_bytes(4));
     mkdir($src);
     file_put_contents(
@@ -69,3 +81,26 @@ if ($mode === 'synthetic' || $mode === 'lowcontrast') {
 }
 
 echo json_encode(['mode' => $mode, 'theme_id' => $themeId, 'state' => $platform->state($themeId)?->toArray()]), "\n";
+
+/**
+ * Writes the test images and returns the builder nodes that use them: a JPEG with a JPEG dark image,
+ * the same light JPEG with an SVG dark image (two elements sharing one light image), and a panel.
+ * Also used by joomla-fixtures.php (same code, kept in sync by hand).
+ */
+function darkImageNodes(callable $node, string $dir, string $rel): array
+{
+    @mkdir($dir, 0o755, true);
+    foreach (['light' => [250, 240, 200], 'dark' => [20, 30, 60]] as $name => $rgb) {
+        $im = imagecreatetruecolor(1600, 800);
+        imagefill($im, 0, 0, imagecolorallocate($im, ...$rgb));
+        imagejpeg($im, "{$dir}/hero-{$name}.jpg", 80);
+    }
+    file_put_contents("{$dir}/logo-dark.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#123"/></svg>');
+
+    return [
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-jpg', 'image_width' => 800, 'image_height' => 400]),
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/logo-dark.svg", 'image_alt' => 'e2e-svg']),
+        $node('panel', ['title' => 'e2e panel', 'image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-panel', 'image_width' => 400]),
+        $node('image', ['image' => "{$rel}/hero-light.jpg", 'image_alt' => 'e2e-plain', 'image_width' => 200]),
+    ];
+}

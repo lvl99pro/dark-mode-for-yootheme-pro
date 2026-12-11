@@ -2,7 +2,10 @@
  * Reads everything from the <link> tags (no server values): #darkmode-base / #darkmode-alt with
  * data-scheme="light|dark". Preference in localStorage['darkmode']: "light" | "dark" (absent = auto).
  * Without JavaScript the links' media queries already follow the OS setting.
- * Lightweight mode (#darkmode-alt data-mode="diff"): the base sheet stays on, only the diff switches. */
+ * Lightweight mode (#darkmode-alt data-mode="diff"): the base sheet stays on, only the diff switches.
+ * Dark images: <img>/<source> with data-darkmode-src / data-darkmode-srcset get those values while the
+ * scheme is dark (light ones kept in data-darkmode-light-*). A MutationObserver swaps them as the parser
+ * inserts them, before first paint. Without JavaScript the light image stays. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
@@ -27,7 +30,42 @@
     root.setAttribute('data-color-scheme', scheme);
     root.setAttribute('data-color-scheme-pref', p);
     root.style.colorScheme = scheme; /* native controls and scrollbars follow the active sheet */
+    images(root, scheme === 'dark');
     return scheme;
+  }
+
+  var IMG = '[data-darkmode-src],[data-darkmode-srcset]', ATTRS = ['srcset', 'src']; /* srcset first */
+
+  function swap(el, dark) {
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i], value = el.getAttribute('data-darkmode-' + a), keep = 'data-darkmode-light-' + a;
+      if (value === null) continue;
+      if (dark) {
+        if (!el.hasAttribute(keep)) el.setAttribute(keep, el.getAttribute(a) || '');
+        el.setAttribute(a, value);
+      } else if (el.hasAttribute(keep)) {
+        var light = el.getAttribute(keep);
+        if (light) el.setAttribute(a, light);
+        else el.removeAttribute(a);
+        el.removeAttribute(keep);
+      }
+    }
+  }
+
+  function images(node, dark) {
+    if (node.matches && node.matches(IMG)) swap(node, dark);
+    var list = node.querySelectorAll ? node.querySelectorAll(IMG) : [];
+    for (var i = 0; i < list.length; i++) swap(list[i], dark);
+  }
+
+  if (window.MutationObserver) {
+    new window.MutationObserver(function (records) {
+      if (root.getAttribute('data-color-scheme') !== 'dark') return;
+      for (var r = 0; r < records.length; r++) {
+        var added = records[r].addedNodes;
+        for (var n = 0; n < added.length; n++) if (added[n].nodeType === 1) images(added[n], true);
+      }
+    }).observe(root, { childList: true, subtree: true });
   }
 
   var api = (window.darkmode = {

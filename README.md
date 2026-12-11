@@ -3,6 +3,9 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**, or one **generated from your main style** when you have none.
 
+YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
+it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
+
 - **Status:** 0.7.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
@@ -74,6 +77,17 @@ pages that contain a toggle.
 
 **Logo:** with a light base, the dark scheme shows YOOtheme's native *inverse logo*, when one is set.
 
+**Dark images:** every builder element with an *Image* field (Image, Panel, Grid, Slideshow, Gallery
+items…) gets a **Dark Mode Image** field right below it. While the dark scheme is active, that image is
+shown instead, before the page is first painted. YOOtheme resizes it and builds its WebP/AVIF
+versions exactly like the main image; the plugin never builds an image URL itself. Notes:
+- Requires YOOtheme Pro 5.0.53 or later (older versions have a critical flaw in their image
+  handler, CVE-2026-102785); below it the field is not offered and nothing is changed.
+- Use the same aspect ratio as the main image: the width and height attributes come from it.
+- Lazy-loaded images download only the version that is shown. An image set to load immediately
+  (above the fold) may download both versions in the dark scheme.
+- Without JavaScript the main image is shown. Section and column background images are not covered.
+
 **Joomla:**
 - Install `darkmode-joomla-<version>.zip` and enable *System - Dark Mode for YOOtheme Pro*. The plugin
   order does not matter: it boots after YOOtheme by event priority.
@@ -116,7 +130,7 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 
 | Path | What |
 |---|---|
-| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
+| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
 | `build/wordpress/darkmode.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |

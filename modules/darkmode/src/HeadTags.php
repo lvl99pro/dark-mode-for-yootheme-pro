@@ -48,9 +48,14 @@ final class HeadTags
         ] + ($state->base === Scheme::Light ? ['style:darkmode-logo' => $logoCss] : []);
     }
 
-    /** The inline script, with its leading comment block stripped (it is documentation only). */
+    /**
+     * The inline script, printed on every page: block comments (documentation only) and line
+     * indentation are stripped. head.js uses no `/*` inside strings or regexes, so this is safe.
+     */
     public static function script(string $source): string
     {
-        return trim((string) preg_replace('~^/\*.*?\*/\s*~s', '', $source));
+        $js = (string) preg_replace('~/\*.*?\*/~s', '', $source);
+
+        return trim((string) preg_replace('~\n\s*~', "\n", $js));
     }
 }

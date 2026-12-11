@@ -110,8 +110,18 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - *Settings → Dark Mode → Check contrast* in the customizer gives the same total and pairs;
    - the check changes nothing (the alternate sheet is byte-identical);
    - the route, replayed without the customizer's CSRF token, is refused.
+10. `fixtures darkimages` (the synthetic sheet, plus generated solid-colour images and, on the test
+    page, an Image with a dark JPEG, an Image with the same light JPEG and a dark SVG, a Panel with a
+    dark JPEG and an Image without a dark image), then `darkimages.e2e.js` (16 checks):
+    - markup: each element carries its own dark image, resized by YOOtheme, with the dark WebP
+      `srcset` on the `<source>`; next to a dark SVG the light `<source>`s get an empty dark `srcset`;
+      the image without a dark image is untouched;
+    - saved choice "dark" and auto + OS dark: the dark images are shown and loaded, the plain one
+      stays; the light files of swapped (lazy) images are never downloaded;
+    - auto + OS light: no dark file is downloaded; switching to dark and back swaps live;
+    - builder: editing the Image element shows *Dark Mode Image* right after *Image*, with its value.
 
-### Joomla (95 checks)
+### Joomla (111 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -135,11 +145,15 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - lightweight mode for one style builds its diff against that style's own base sheet;
   - capturing or removing for one style leaves the other one's state and files untouched.
   `cleanup` deletes the second style, its sheets and its captured files.
-- `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks) and `contrast.e2e.js` (6 checks):
-  the same files as on WordPress, on the default template style (the contrast report is shown under
-  the styles table).
+- `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks), `contrast.e2e.js` (6 checks) and
+  `darkimages.e2e.js` (16 checks): the same files as on WordPress, on the default template style (the
+  contrast report is shown under the styles table; the test images go to `images/darkmode-e2e/`).
 
 ## Gaps
+
+- **Dark images:** covered on the Image and Panel elements with local JPEG/SVG files. Other elements
+  with an *Image* field, remote images, images bound to dynamic content and an image set to load
+  immediately (where both versions may download) are not exercised.
 
 - **Builder UI:** the element is inserted with "Add Element", not dragged from the library. Drag
   and drop goes through the same insert code in YOOtheme, but it is not exercised.
