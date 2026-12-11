@@ -15,6 +15,9 @@ faithfully and cheaply? Results and recommendation: `docs/research/2026-12-11-da
 - `fixture.html` — a page of UIkit components; placeholders `__BASE_CSS__`, `__SCHEME__`, `<!--DIFF-->`.
 - `compare.py` — pixel diff and heat map (rejects blank captures).
   `python3 -I compare.py <expected.png> <actual.png> <heatmap.png>`
+- `auto/` — automatic dark variant spike (2026-12-11), see "Automatic variant" below:
+  `colors.mjs` (sRGB/OKLCH/WCAG maths), `transform.mjs` (remaps colours in a compiled sheet),
+  `globals.mjs` (Less-variable approach), `measure.js` (axe colour-contrast + captures, playwright-cli).
 - `out/` — generated (gitignored): CSS, pages, captures.
 
 ## Rerun
@@ -33,3 +36,40 @@ faithfully and cheaply? Results and recommendation: `docs/research/2026-12-11-da
 
 `out/gt-swap.html` tests the alternative: both full stylesheets are linked, and an inline head
 script picks the active one by setting the `media` attribute.
+
+## Automatic variant (2026-12-11)
+
+Question: can a usable dark variant be generated from the light style alone, with no designer?
+
+Approaches, on three real light styles (Gravity Tower Light Blue, Dennis Miller White Green, Kojiro
+White Red) and the sandbox's Fuse, compared with the designer's own dark variant on `fixture.html`:
+
+- **A, remap the compiled CSS** (`transform.mjs`): every colour in declaration values, including the
+  URL-encoded colours of inline SVG icons (select arrows, checkboxes), selectors and other URLs left
+  alone. Policies:
+  - `invert`: OKLCH lightness flipped linearly. Text comes out washed (a 13:1 grey becomes ~6:1).
+  - `hybrid`: neutrals flipped, accents only lifted.
+  - `contrast`: each colour keeps its WCAG contrast ratio against the page background, now against a
+    dark surface (OKLCH L 0.18); hue and chroma kept, found by bisection on L.
+- **B, override the global Less variables** (`globals.mjs` + `LESS_VARS` in `compile.mjs`): rejected.
+  Component colours set in the style's own variables do not follow; worst contrast 1.01 (invisible).
+
+axe `color-contrast` failures (lower is better; Dennis Miller is "incomplete" for every variant):
+
+| Style | light | designer dark | A invert | A hybrid | A contrast | B invert | B hybrid |
+|---|---|---|---|---|---|---|---|
+| Gravity Tower | 8 | 10 | 19 | 9 | 8 | 26 | 17 |
+| Kojiro | 17 | 14 | 23 | 7 | 17 | 31 | 21 |
+| Fuse (real sheet) | 8 | — | — | — | 8 | — | — |
+
+Result: **A `contrast` is the candidate.** By construction it keeps the light style's own contrast
+(same failures as light), and visually it is the closest to the designers' variants (white headings,
+accents keep their strength). It cannot invent a new accent (Dennis Miller's designer swaps olive for
+lime). Size is unchanged (Gravity Tower 54.2 KB gzip both).
+
+Found on the way: real YOOtheme sheets inline 18 SVG icons with URL-encoded colours (`%23303033`); the
+offline compile links them as files instead, so only the real sheet showed it. Data URIs also contain
+`;`, so `url()` is masked before declarations are split.
+
+Not covered: real pages beyond the fixture (images, backgrounds, gradients with stops, box-shadow
+colours other than dark translucent ones), Firefox/Safari, and a PHP port (the plugin is PHP).
