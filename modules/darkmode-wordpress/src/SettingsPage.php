@@ -59,6 +59,29 @@ final class SettingsPage
         }
     }
 
+    /** Automatic variant: the opposite scheme generated from the main style (no second style needed). */
+    public function generate(): void
+    {
+        $this->guard('darkmode_generate');
+
+        $themeId = (int) $this->config->get('theme.id');
+
+        try {
+            $state = $this->platform->store()->generate($themeId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+            $this->platform->saveState($state);
+            $this->log('INFO', 'generated', ['theme_id' => $themeId, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
+            $this->redirect('generated');
+        } catch (InvalidSheet $e) {
+            $this->log('WARN', 'generate_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
+            $this->redirect('error', $e->getMessage());
+        } catch (\RuntimeException $e) {
+            $this->log('ERROR', 'generate_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
+            $this->redirect('error', $e->getMessage());
+        }
+    }
+
     /** Lightweight mode on (build or rebuild the colour diff) or off (back to the full sheet). */
     public function lightweight(): void
     {
@@ -123,6 +146,8 @@ final class SettingsPage
 
         if ($notice === 'captured') {
             $this->notice('success', __('Alternate scheme captured. Now switch the customizer back to your main style and save it.', 'darkmode'));
+        } elseif ($notice === 'generated') {
+            $this->notice('success', __('Alternate scheme generated from your main style. Check it on the site; you can replace it any time by capturing a designed style.', 'darkmode'));
         } elseif ($notice === 'lightweight') {
             $this->notice('success', __('Lightweight mode is on: the site now loads only the colour changes.', 'darkmode'));
         } elseif ($notice === 'full') {
@@ -145,6 +170,8 @@ final class SettingsPage
 
             if ($baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $this->notice('warning', __('Your main style is still the captured one: switch the customizer back to your main style and save it. Until then both schemes look the same.', 'darkmode'));
+            } elseif ($baseHash !== null && $state->isStale($baseHash) && $state->isGenerated()) {
+                $this->notice('warning', __('Your main style was saved again after the scheme was generated: click "Generate again" so it follows the new colours.', 'darkmode'));
             } elseif ($baseHash !== null && $state->isStale($baseHash)) {
                 $this->notice('warning', $state->lightweight
                     ? __('Your main style was saved again after the lightweight sheet was built: click "Rebuild lightweight sheet". Re-capture if you also changed fonts or spacing that the alternate scheme should share.', 'darkmode')
@@ -153,6 +180,14 @@ final class SettingsPage
 
             $this->renderLightweight($state, $post, $baseHash !== null && !$state->isSameAsBase($baseHash));
         }
+
+        echo '<h2>' . esc_html__('Automatic', 'darkmode') . '</h2><p>'
+            . esc_html__('No second style? Generate the opposite scheme from your main style: every colour keeps its contrast, on the opposite background. You can replace it later by capturing a designed style.', 'darkmode')
+            . '</p><form method="post" action="' . $post . '">';
+        wp_nonce_field('darkmode_generate');
+        echo '<input type="hidden" name="action" value="darkmode_generate">';
+        submit_button($state?->isGenerated() ? __('Generate again', 'darkmode') : __('Generate automatically', 'darkmode'), 'secondary', 'submit', false, ['data-darkmode-generate' => '']);
+        echo '</form>';
 
         echo '<h2>' . esc_html__('Capture', 'darkmode') . '</h2>'
             . '<p>' . esc_html__('Quickest way: in the customizer, pick the alternate style in Style, then open Settings > Dark Mode and click Capture. Nothing is saved as your site style.', 'darkmode') . '</p>'

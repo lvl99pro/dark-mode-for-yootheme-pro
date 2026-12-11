@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Automatic variant: *Generate automatically* (customizer panel, WordPress settings page, Joomla
+  plugin options) writes the opposite scheme from the saved main style, with no second style. Each
+  colour keeps its WCAG contrast against the page background, on the opposite background, with its
+  hue and chroma (OKLCH); colours inside inline SVG icons follow. A designed capture replaces it.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DarkMode\ColorRemap;
 use DarkMode\CssDiff;
 use DarkMode\CssUrls;
 use DarkMode\HeadTags;
@@ -178,6 +179,36 @@ describe('SheetStore', function () {
             ->toThrow(InvalidSheet::class, 'header comment missing')
             ->and(file_get_contents($this->store->altPath(1)))->toBe(SHEET . '.a{color:#fff}')
             ->and(is_file($this->store->altPath(1, true)))->toBeFalse();
+    });
+
+    it('generates the opposite scheme from the main style, paired at once', function () {
+        $main = SHEET . '.uk-card{color:#666;background:#f8f8f8}';
+        file_put_contents($this->dir . '/css/theme.1.css', $main);
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', $main . '/*rtl*/');
+
+        $state = $this->store->generate(1, new DateTimeImmutable('2026-12-11T12:00:00Z'));
+        $alt = (string) file_get_contents($this->store->altPath(1));
+
+        expect($state->base)->toBe(Scheme::Light)
+            ->and($state->isGenerated())->toBeTrue()
+            ->and($state->isPaired())->toBeTrue()
+            ->and($state->baseHashAtCapture)->toBe(hash('sha256', $main))
+            ->and($state->hasRtl)->toBeTrue()
+            ->and($alt)->toStartWith('/* YOOtheme Pro v')
+            ->and($alt)->not->toContain('background:#fff}')
+            ->and($alt)->not->toContain('#f8f8f8')
+            ->and(file_get_contents($this->dir . '/css/theme.1.css'))->toBe($main)
+            ->and($this->store->buildDiff($state)->lightweight)->toBeTrue();
+    });
+
+    it('generates a light scheme for a dark main style', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', str_replace('#fff', '#121212', SHEET) . '.a{color:#ddd}');
+
+        $state = $this->store->generate(1, new DateTimeImmutable());
+
+        expect($state->base)->toBe(Scheme::Dark)
+            ->and($state->alt())->toBe(Scheme::Light)
+            ->and($state->hasRtl)->toBeFalse();
     });
 
     it('drops a stale RTL copy when the theme has none any more', function () {
@@ -400,5 +431,41 @@ describe('CssUrls', function () {
             ->and($out)->toContain('url(//cdn.test/f.png)')
             ->and($out)->toContain('url(#grad)')
             ->and(CssUrls::absolutize($out, '/theme/css'))->toBe($out);
+    });
+});
+
+describe('ColorRemap', function () {
+    it('gives the same output as the spike reference, in both directions', function (string $name) {
+        $dir = dirname(__DIR__) . '/fixtures';
+        $out = ColorRemap::remap((string) file_get_contents("{$dir}/remap-{$name}.css"));
+
+        expect($out['css'])->toBe(file_get_contents("{$dir}/remap-{$name}.expected.css"))
+            ->and($out['stats'])->toBe(['colors' => 21, 'changed' => 20, 'kept' => 1]);
+    })->with(['light', 'dark']);
+
+    it('keeps each colour\'s contrast against the page, on the opposite surface', function () {
+        $light = ColorRemap::remap("html{background:#fff;color:#666}.a{color:#1e87f0}")['css'];
+        preg_match_all('/#[0-9a-f]{6}/', $light, $m);
+        [$bg, $text, $accent] = array_map(fn(string $hex) => ColorRemap::parse($hex), $m[0]);
+        $ratio = fn(array $x, array $y) => (max(ColorRemap::luminance($x), ColorRemap::luminance($y)) + 0.05) / (min(ColorRemap::luminance($x), ColorRemap::luminance($y)) + 0.05);
+        $white = [255.0, 255.0, 255.0, 1.0];
+
+        expect(ColorRemap::luminance($bg))->toBeLessThan(0.02)
+            ->and($ratio($text, $bg))->toEqualWithDelta($ratio(ColorRemap::parse('#666'), $white), 0.05)
+            ->and($ratio($accent, $bg))->toEqualWithDelta($ratio(ColorRemap::parse('#1e87f0'), $white), 0.05)
+            ->and(ColorRemap::isLight("html{background:#fff}"))->toBeTrue()
+            ->and(ColorRemap::isLight("html{background:#121212}"))->toBeFalse();
+    });
+
+    it('leaves selectors, urls, custom properties, fonts and shadows alone, and remaps inline SVG icons', function () {
+        $out = ColorRemap::remap((string) file_get_contents(dirname(__DIR__) . '/fixtures/remap-light.css'))['css'];
+
+        expect($out)->toContain('a:hover, .white {')
+            ->and($out)->toContain('url(../images/hero-#fff.jpg)')
+            ->and($out)->toContain('--accent: #1e87f0')
+            ->and($out)->toContain('content: "#000"; font-family: "White Rabbit", black;')
+            ->and($out)->toContain('rgba(0, 0, 0, 0.08)')
+            ->and($out)->not->toContain('%23666')
+            ->and($out)->not->toContain('%23303033');
     });
 });

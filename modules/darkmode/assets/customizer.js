@@ -7,6 +7,9 @@
  * Capture = the style being edited, compiled and minified by YOOtheme's own Styler store (the same
  * LTR + RTL sheets the customizer posts when it saves), sent to the route `darkmode/capture`.
  * Nothing is saved as the site's style.
+ *
+ * Generate = the opposite scheme computed on the server from the saved main style (route
+ * `darkmode/generate`): no second style needed.
  */
 
 const registry = window.$fields;
@@ -47,6 +50,7 @@ if (!registry || !http) {
             busy: false,
             error: '',
             justCaptured: false,
+            justGenerated: false,
         }),
         methods: {
             styleName(s) {
@@ -57,6 +61,7 @@ if (!registry || !http) {
                 const s = styler();
                 this.error = '';
                 this.justCaptured = false;
+                this.justGenerated = false;
 
                 if (!s) {
                     // The Styler store is internal to YOOtheme: a future version may rename it.
@@ -82,6 +87,22 @@ if (!registry || !http) {
                         .json();
                     this.captured = state;
                     this.justCaptured = true;
+                } catch (e) {
+                    this.error = errorMessage(e);
+                } finally {
+                    this.busy = false;
+                }
+            },
+            async generateScheme() {
+                this.error = '';
+                this.justCaptured = false;
+                this.justGenerated = false;
+                this.busy = true;
+                try {
+                    const { state } = await http('darkmode/generate').post().json();
+                    this.captured = state;
+                    this.mainScheme = state.base;
+                    this.justGenerated = true;
                 } catch (e) {
                     this.error = errorMessage(e);
                 } finally {
@@ -119,7 +140,19 @@ if (!registry || !http) {
                         attrs: { type: 'button', disabled: this.busy, 'data-darkmode-capture': '' },
                         on: { click: () => this.captureStyle() },
                     },
-                    this.busy ? this.$t('Capturing…') : this.$t('Capture current style as %alt% scheme', { alt }),
+                    this.busy ? this.$t('Working…') : this.$t('Capture current style as %alt% scheme', { alt }),
+                ),
+                h('p', { class: 'uk-text-muted uk-margin-small' }, this.$t(
+                    'No second style? Generate the opposite scheme from your saved main style: every colour keeps its contrast on the opposite background.',
+                )),
+                h(
+                    'button',
+                    {
+                        class: 'uk-button uk-button-default uk-width-1-1',
+                        attrs: { type: 'button', disabled: this.busy, 'data-darkmode-generate': '' },
+                        on: { click: () => this.generateScheme() },
+                    },
+                    this.captured?.generated ? this.$t('Generate again') : this.$t('Generate automatically'),
                 ),
             ];
 
@@ -137,7 +170,25 @@ if (!registry || !http) {
                 );
             }
 
-            if (this.captured) {
+            if (this.justGenerated) {
+                children.push(
+                    h('div', { class: 'uk-alert uk-alert-success uk-margin-small', attrs: { 'data-darkmode-done': '' } }, [
+                        h('p', { class: 'uk-margin-remove' }, this.$t(
+                            'Generated from your saved main style. Check it on the site; capture a designed style any time to replace it.',
+                        )),
+                    ]),
+                );
+            }
+
+            if (this.captured?.generated) {
+                children.push(h('p', { class: 'uk-text-meta uk-margin-small', attrs: { 'data-darkmode-status': '' } }, this.$t(
+                    'Current %scheme% scheme: generated automatically, %date%.',
+                    {
+                        scheme: this.captured.base === 'light' ? this.$t('dark') : this.$t('light'),
+                        date: new Date(this.captured.capturedAt).toLocaleString(),
+                    },
+                )));
+            } else if (this.captured) {
                 children.push(h('p', { class: 'uk-text-meta uk-margin-small', attrs: { 'data-darkmode-status': '' } }, this.$t(
                     'Current %scheme% scheme: %style%, captured %date%.',
                     {

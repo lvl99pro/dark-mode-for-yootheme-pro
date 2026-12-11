@@ -60,7 +60,8 @@ const request = {
   cmd: 'css',
   data: {
     style: { filename, filepath: dirname(filename) + '/', imports, vars: {} },
-    vars: { '@internal-style': internalStyle },
+    // Extra Less variables (JSON) override the style's own, like the customizer's edits do.
+    vars: { '@internal-style': internalStyle, ...JSON.parse(nodeProcess.env.LESS_VARS || '{}') },
   },
 };
 for (const fn of listeners) fn({ data: [1, request] });

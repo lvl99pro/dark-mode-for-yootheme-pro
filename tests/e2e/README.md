@@ -14,7 +14,7 @@ the shared sandbox is left clean.
 npm ci
 
 # 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.5.0
+bin/build.sh all 0.6.0-dev
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
 docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
 docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
@@ -92,8 +92,18 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - the dark scheme renders the captured style (body colour differs from light);
    - the admin page shows the capture paired at once (no "still the captured one" warning);
    - the same route, replayed without the customizer's CSRF token, is refused and the capture stays.
+8. `fixtures reset` again, then `generate.e2e.js` (11 checks): the automatic variant, with no
+   second style:
+   - the admin page offers "Generate automatically" before any capture, and shows a success message;
+   - the front end links the generated sheet for the dark scheme;
+   - in dark, the page background is dark (luminance < 0.05) and the body text keeps its contrast;
+   - the main style on disk is byte-identical to before;
+   - the admin page says "generated" and offers "Generate again";
+   - in the customizer, *Settings → Dark Mode → Generate again* succeeds and shows the generated
+     status; the sheet has about the main sheet's size and no relative `url()`;
+   - the route, replayed without the customizer's CSRF token, is refused.
 
-### Joomla (78 checks)
+### Joomla (89 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -117,7 +127,8 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - lightweight mode for one style builds its diff against that style's own base sheet;
   - capturing or removing for one style leaves the other one's state and files untouched.
   `cleanup` deletes the second style, its sheets and its captured files.
-- `customizer.e2e.js` (9 checks): the same file as on WordPress, on the default template style.
+- `customizer.e2e.js` (9 checks) and `generate.e2e.js` (11 checks): the same files as on WordPress,
+  on the default template style.
 
 ## Gaps
 
@@ -127,7 +138,10 @@ tests/e2e/run.sh [wordpress|joomla|all]
   site owner's palette, measured in `../../spike/`.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
-- **RTL:** covered by the `SheetStore` unit tests only (capture and the lightweight diff).
+- **RTL:** covered by the `SheetStore` unit tests only (capture, generate and the lightweight diff).
+- **Generated colours:** the e2e checks the page background and body text only. The colour remap
+  is checked by unit tests (byte-identical to the spike's JavaScript reference, contrast kept) and
+  was measured with axe on three real styles in `../../spike/`.
 - **Customizer capture with a style compiler rename:** if a YOOtheme update renames its internal
   Styler store, the panel shows an error and points to the admin page. That branch is not run.
 - **Real styles:** most of the suite uses the synthetic sheet; `customizer.e2e.js` captures a real

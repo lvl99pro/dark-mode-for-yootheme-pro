@@ -9,6 +9,9 @@ namespace DarkMode;
  */
 final class State
 {
+    /** Style label of an automatic variant (SheetStore::generate()). */
+    public const GENERATED = 'Automatic (generated from the main style)';
+
     public function __construct(
         public readonly Scheme $base,
         public readonly int $themeId,
@@ -20,6 +23,11 @@ final class State
         /** Lightweight mode: serve the generated colour diff instead of the full alternate sheet. */
         public readonly bool $lightweight = false,
     ) {}
+
+    public function isGenerated(): bool
+    {
+        return $this->style === self::GENERATED;
+    }
 
     /** The scheme of the captured stylesheet. */
     public function alt(): Scheme
