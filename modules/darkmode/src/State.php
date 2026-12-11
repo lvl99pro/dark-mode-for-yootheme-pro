@@ -17,6 +17,8 @@ final class State
         public readonly string $altHash,
         public readonly string $baseHashAtCapture,
         public readonly bool $hasRtl,
+        /** Lightweight mode: serve the generated colour diff instead of the full alternate sheet. */
+        public readonly bool $lightweight = false,
     ) {}
 
     /** The scheme of the captured stylesheet. */
@@ -25,10 +27,47 @@ final class State
         return $this->base->opposite();
     }
 
-    /** Short hash used as the cache-busting version of the alternate sheet URL. */
+    /**
+     * Short hash used as the cache-busting version of the alternate sheet URL. The diff depends on
+     * the base it was built against too, so a rebuild changes the version.
+     */
     public function version(): string
     {
-        return substr($this->altHash, 0, 8);
+        return substr($this->lightweight ? hash('sha256', $this->altHash . $this->baseHashAtCapture) : $this->altHash, 0, 8);
+    }
+
+    /**
+     * The base sheet the alternate one is paired with is known. At capture time the base IS the
+     * captured sheet, so baseHashAtCapture starts equal to altHash; it is set to the real base the
+     * first time the admin screen sees the owner's main style again (see pairWith()).
+     */
+    public function isPaired(): bool
+    {
+        return !hash_equals($this->altHash, $this->baseHashAtCapture);
+    }
+
+    /** Records $currentBaseHash as the paired base, once the owner has switched back. */
+    public function pairWith(string $currentBaseHash): ?self
+    {
+        if ($this->isPaired() || $this->isSameAsBase($currentBaseHash)) {
+            return null;
+        }
+
+        return $this->with(baseHash: $currentBaseHash);
+    }
+
+    public function with(?string $baseHash = null, ?bool $lightweight = null): self
+    {
+        return new self(
+            $this->base,
+            $this->themeId,
+            $this->style,
+            $this->capturedAt,
+            $this->altHash,
+            $baseHash ?? $this->baseHashAtCapture,
+            $this->hasRtl,
+            $lightweight ?? $this->lightweight,
+        );
     }
 
     /**
@@ -41,12 +80,15 @@ final class State
     }
 
     /**
-     * The base style was saved again after the capture. The site still works; shared non-colour
-     * edits (fonts, spacing) will be missing from the alternate scheme until a re-capture.
+     * The base style was saved again after pairing. The site still works; shared non-colour edits
+     * (fonts, spacing) will be missing from the alternate scheme until a re-capture, and a
+     * lightweight diff still reflects the old base until it is rebuilt.
      */
     public function isStale(string $currentBaseHash): bool
     {
-        return !$this->isSameAsBase($currentBaseHash) && !hash_equals($this->baseHashAtCapture, $currentBaseHash);
+        return $this->isPaired()
+            && !$this->isSameAsBase($currentBaseHash)
+            && !hash_equals($this->baseHashAtCapture, $currentBaseHash);
     }
 
     /** @return array<string, string|int|bool> */
@@ -60,6 +102,7 @@ final class State
             'alt_hash' => $this->altHash,
             'base_hash_at_capture' => $this->baseHashAtCapture,
             'has_rtl' => $this->hasRtl,
+            'lightweight' => $this->lightweight,
         ];
     }
 
@@ -88,6 +131,7 @@ final class State
             $altHash,
             $baseHash,
             ($data['has_rtl'] ?? false) === true,
+            ($data['lightweight'] ?? false) === true,
         );
     }
 }

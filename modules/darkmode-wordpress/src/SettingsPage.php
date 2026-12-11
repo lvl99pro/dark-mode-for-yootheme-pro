@@ -7,6 +7,7 @@ namespace DarkMode\Wordpress;
 use DarkMode\InvalidSheet;
 use DarkMode\Platform;
 use DarkMode\Scheme;
+use DarkMode\State;
 use YOOtheme\Config;
 
 /**
@@ -49,9 +50,41 @@ final class SettingsPage
             $this->redirect('captured');
         } catch (InvalidSheet $e) {
             $this->log('WARN', 'capture_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         } catch (\RuntimeException $e) {
             $this->log('ERROR', 'capture_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
+            $this->redirect('error', $e->getMessage());
+        }
+    }
+
+    /** Lightweight mode on (build or rebuild the colour diff) or off (back to the full sheet). */
+    public function lightweight(): void
+    {
+        $this->guard('darkmode_lightweight');
+
+        $themeId = (int) $this->config->get('theme.id');
+        $state = $this->platform->state($themeId);
+        $on = isset($_POST['mode']) && sanitize_key(wp_unslash($_POST['mode'])) === 'diff';
+        if (!$state) {
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
+            $this->redirect('error', __('Capture an alternate scheme first.', 'darkmode'));
+        }
+
+        $store = $this->platform->store();
+        try {
+            $state = $on ? $store->buildDiff($state) : $store->dropDiff($state);
+            $this->platform->saveState($state);
+            $this->log('INFO', $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $themeId, 'version' => $state->version()]);
+            $this->redirect($on ? 'lightweight' : 'full');
+        } catch (InvalidSheet $e) {
+            $this->log('WARN', 'lightweight_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
+            $this->redirect('error', $e->getMessage());
+        } catch (\RuntimeException $e) {
+            $this->log('ERROR', 'lightweight_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         }
     }
@@ -77,6 +110,10 @@ final class SettingsPage
         $state = $this->platform->state($themeId);
         $store = $this->platform->store();
         $baseHash = $store->currentBaseHash($themeId);
+        // First view after the switch-back: remember which main style the capture belongs to.
+        if ($state && $baseHash !== null && ($paired = $state->pairWith($baseHash))) {
+            $this->platform->saveState($state = $paired);
+        }
         $notice = isset($_GET['darkmode']) ? sanitize_key(wp_unslash($_GET['darkmode'])) : '';
         $error = (string) get_transient($this->errorKey());
         delete_transient($this->errorKey());
@@ -86,6 +123,10 @@ final class SettingsPage
 
         if ($notice === 'captured') {
             $this->notice('success', __('Alternate scheme captured. Now switch the customizer back to your main style and save it.', 'darkmode'));
+        } elseif ($notice === 'lightweight') {
+            $this->notice('success', __('Lightweight mode is on: the site now loads only the colour changes.', 'darkmode'));
+        } elseif ($notice === 'full') {
+            $this->notice('success', __('Lightweight mode is off: the site loads the full alternate sheet.', 'darkmode'));
         } elseif ($notice === 'removed') {
             $this->notice('success', __('Alternate scheme removed.', 'darkmode'));
         } elseif ($notice === 'error') {
@@ -105,8 +146,12 @@ final class SettingsPage
             if ($baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $this->notice('warning', __('Your main style is still the captured one: switch the customizer back to your main style and save it. Until then both schemes look the same.', 'darkmode'));
             } elseif ($baseHash !== null && $state->isStale($baseHash)) {
-                $this->notice('warning', __('Your main style was saved again after the capture. The site still works; re-capture if you changed fonts or spacing that the alternate scheme should share.', 'darkmode'));
+                $this->notice('warning', $state->lightweight
+                    ? __('Your main style was saved again after the lightweight sheet was built: click "Rebuild lightweight sheet". Re-capture if you also changed fonts or spacing that the alternate scheme should share.', 'darkmode')
+                    : __('Your main style was saved again after the capture. The site still works; re-capture if you changed fonts or spacing that the alternate scheme should share.', 'darkmode'));
             }
+
+            $this->renderLightweight($state, $post, $baseHash !== null && !$state->isSameAsBase($baseHash));
         }
 
         echo '<h2>' . esc_html__('Capture', 'darkmode') . '</h2><ol>'
@@ -140,6 +185,34 @@ final class SettingsPage
         }
 
         echo '</div>';
+    }
+
+    private function renderLightweight(State $state, string $post, bool $switchedBack): void
+    {
+        $store = $this->platform->store();
+        echo '<h2>' . esc_html__('Lightweight mode', 'darkmode') . '</h2><p>'
+            . esc_html__('Load only the colour changes (about 5–15 KB gzip) instead of the full alternate sheet (about 45 KB). Known limit: inverse sections (primary or secondary backgrounds) can differ slightly from the full sheet.', 'darkmode')
+            . '</p>';
+
+        if ($store->usesDiff($state)) {
+            $size = (int) filesize($store->diffPath($state->themeId));
+            printf('<p><strong>%s</strong> %s</p>', esc_html__('On.', 'darkmode'), esc_html(sprintf(__('Lightweight sheet: %s KB before compression.', 'darkmode'), number_format($size / 1024, 1))));
+        } elseif ($state->lightweight) {
+            $this->notice('warning', __('The lightweight sheet is missing on disk: the full sheet is served. Rebuild it.', 'darkmode'));
+        }
+
+        echo '<form method="post" action="' . $post . '">';
+        wp_nonce_field('darkmode_lightweight');
+        echo '<input type="hidden" name="action" value="darkmode_lightweight">';
+        if (!$switchedBack) {
+            echo '<p class="description">' . esc_html__('Available once your main style is active again.', 'darkmode') . '</p>';
+        } else {
+            printf('<button class="button button-primary" name="mode" value="diff">%s</button> ', esc_html($state->lightweight ? __('Rebuild lightweight sheet', 'darkmode') : __('Use lightweight mode', 'darkmode')));
+        }
+        if ($state->lightweight) {
+            printf('<button class="button" name="mode" value="full">%s</button>', esc_html__('Use the full sheet', 'darkmode'));
+        }
+        echo '</form>';
     }
 
     private function guard(string $action): void

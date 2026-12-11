@@ -61,13 +61,13 @@ final class Admin
     }
 
     /**
-     * @param string $action "capture:<id>" or "remove:<id>"
+     * @param string $action "capture:<id>", "remove:<id>", "lightweight:<id>" or "full:<id>"
      * @param mixed $base the submitted base scheme for that style
      * @return array{0: string, 1: string} [message type, message]
      */
     public function handle(string $action, mixed $base): array
     {
-        if (!preg_match('/^(capture|remove):(\d+)$/', $action, $m)) {
+        if (!preg_match('/^(capture|remove|lightweight|full):(\d+)$/', $action, $m)) {
             return ['error', 'Unknown action.'];
         }
 
@@ -85,6 +85,10 @@ final class Admin
             return ['message', sprintf('Alternate scheme removed from "%s".', $styles[$id])];
         }
 
+        if ($m[1] === 'lightweight' || $m[1] === 'full') {
+            return $this->lightweight($id, $styles[$id], $m[1] === 'lightweight');
+        }
+
         $scheme = Scheme::fromInput($base);
 
         try {
@@ -99,6 +103,38 @@ final class Admin
             return ['error', $e->getMessage()];
         } catch (\RuntimeException $e) {
             self::log(Log::ERROR, 'capture_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+
+            return ['error', $e->getMessage()];
+        }
+    }
+
+    /**
+     * Lightweight mode on (build or rebuild the colour diff) or off (back to the full sheet).
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function lightweight(int $id, string $title, bool $on): array
+    {
+        $state = $this->platform->state($id);
+        if (!$state) {
+            return ['error', sprintf('Capture an alternate scheme for "%s" first.', $title)];
+        }
+
+        $store = $this->platform->store();
+        try {
+            $state = $on ? $store->buildDiff($state) : $store->dropDiff($state);
+            $this->platform->saveState($state);
+            self::log(Log::INFO, $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $id, 'version' => $state->version()]);
+
+            return ['message', $on
+                ? sprintf('Lightweight mode is on for "%s": the site now loads only the colour changes.', $title)
+                : sprintf('Lightweight mode is off for "%s": the site loads the full alternate sheet.', $title)];
+        } catch (InvalidSheet $e) {
+            self::log(Log::WARNING, 'lightweight_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+
+            return ['error', $e->getMessage()];
+        } catch (\RuntimeException $e) {
+            self::log(Log::ERROR, 'lightweight_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         }

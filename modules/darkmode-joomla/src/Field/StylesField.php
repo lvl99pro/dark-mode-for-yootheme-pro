@@ -36,8 +36,12 @@ final class StylesField extends FormField
 
         foreach ($styles as $id => $title) {
             $state = $platform->state($id);
-            $captured = $state && $store->has($state);
             $baseHash = $store->currentBaseHash($id);
+            // First view after the switch-back: remember which main style the capture belongs to.
+            if ($state && $baseHash !== null && ($paired = $state->pairWith($baseHash))) {
+                $platform->saveState($state = $paired);
+            }
+            $captured = $state && $store->has($state);
 
             $status = $captured
                 ? sprintf('%s scheme captured on %s.', self::e(ucfirst($state->alt()->value)), self::e($state->capturedAt))
@@ -45,7 +49,14 @@ final class StylesField extends FormField
             if ($captured && $baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $status .= '<br><span class="text-warning">The main style is still the captured one: switch the customizer back and save.</span>';
             } elseif ($captured && $baseHash !== null && $state->isStale($baseHash)) {
-                $status .= '<br><span class="text-warning">The main style was saved again after the capture; re-capture if shared fonts or spacing changed.</span>';
+                $status .= $state->lightweight
+                    ? '<br><span class="text-warning">The main style was saved again after the lightweight sheet was built: click "Rebuild lightweight". Re-capture if shared fonts or spacing changed.</span>'
+                    : '<br><span class="text-warning">The main style was saved again after the capture; re-capture if shared fonts or spacing changed.</span>';
+            }
+            if ($captured && $store->usesDiff($state)) {
+                $status .= sprintf('<br>Lightweight mode: on (%s KB before compression).', number_format((int) filesize($store->diffPath($id)) / 1024, 1));
+            } elseif ($captured && $state->lightweight) {
+                $status .= '<br><span class="text-warning">The lightweight sheet is missing on disk: the full sheet is served. Rebuild it.</span>';
             }
 
             $options = '';
@@ -63,6 +74,21 @@ final class StylesField extends FormField
                 $action,
                 $id,
             );
+            if ($captured && $baseHash !== null && !$state->isSameAsBase($baseHash)) {
+                $buttons .= sprintf(
+                    ' <button type="submit" class="btn btn-secondary btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="lightweight:%d" title="Load only the colour changes (about 5–15 KB gzip instead of about 45 KB). Inverse sections can differ slightly.">%s</button>',
+                    $action,
+                    $id,
+                    $state->lightweight ? 'Rebuild lightweight' : 'Use lightweight mode',
+                );
+            }
+            if ($captured && $state->lightweight) {
+                $buttons .= sprintf(
+                    ' <button type="submit" class="btn btn-secondary btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="full:%d">Use the full sheet</button>',
+                    $action,
+                    $id,
+                );
+            }
             if ($captured) {
                 $buttons .= sprintf(
                     ' <button type="submit" class="btn btn-danger btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="remove:%d">Remove</button>',

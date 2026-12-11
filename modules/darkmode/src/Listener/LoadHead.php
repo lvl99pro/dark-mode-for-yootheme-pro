@@ -48,9 +48,10 @@ final class LoadHead
         $tags = HeadTags::build(
             $state,
             $theme->getAttributes(),
-            $store->altUrl($state->themeId, $rtl),
+            $store->sheetUrl($state, $rtl),
             HeadTags::script($source),
             ['href' => $logo = dirname(__DIR__, 2) . '/assets/logo.css', 'version' => Assets::version($logo)],
+            $store->usesDiff($state),
         );
 
         foreach ($tags as $name => $value) {

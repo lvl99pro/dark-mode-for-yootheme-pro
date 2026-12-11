@@ -40,7 +40,7 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
         Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
     }
 
-    /** Capture / remove, posted by the options field's buttons. Redirects back to the options page. */
+    /** Capture / remove / lightweight mode, posted by the options field's buttons. Redirects back to the options page. */
     public function onAjax(AjaxEvent $event): void
     {
         $app = $this->getApplication();

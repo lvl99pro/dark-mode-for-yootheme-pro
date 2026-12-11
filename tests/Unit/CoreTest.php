@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DarkMode\CssDiff;
 use DarkMode\HeadTags;
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
@@ -81,17 +82,32 @@ describe('State', function () {
         'theme id as string' => [['alt_hash' => str_repeat('a', 64), 'base_hash_at_capture' => str_repeat('a', 64), 'theme_id' => '1']],
     ]);
 
-    it('reports the pending switch-back, then staleness', function () {
-        $s = state(alt: str_repeat('a', 64), baseHash: str_repeat('a', 64));
-        expect($s->isSameAsBase(str_repeat('a', 64)))->toBeTrue()
-            ->and($s->isStale(str_repeat('a', 64)))->toBeFalse()
-            // owner switched back and saved: a new base hash, recorded nowhere yet -> stale is
-            // reported only against the hash at capture, which equals the alt hash at capture time
-            ->and($s->isStale(str_repeat('b', 64)))->toBeTrue();
+    it('reports the pending switch-back, pairs once, then reports staleness', function () {
+        [$a, $b, $c] = [str_repeat('a', 64), str_repeat('b', 64), str_repeat('c', 64)];
+        $s = state(alt: $a);
+        expect($s->isSameAsBase($a))->toBeTrue()
+            ->and($s->isPaired())->toBeFalse()
+            // switched back, not paired yet: no false "saved again" warning
+            ->and($s->isStale($b))->toBeFalse()
+            ->and($s->pairWith($a))->toBeNull();
 
-        $recorded = state(alt: str_repeat('a', 64), baseHash: str_repeat('b', 64));
-        expect($recorded->isStale(str_repeat('b', 64)))->toBeFalse()
-            ->and($recorded->isStale(str_repeat('c', 64)))->toBeTrue();
+        $paired = $s->pairWith($b);
+        expect($paired?->isPaired())->toBeTrue()
+            ->and($paired?->baseHashAtCapture)->toBe($b)
+            ->and($paired?->pairWith($c))->toBeNull()
+            ->and($paired?->isStale($b))->toBeFalse()
+            ->and($paired?->isStale($c))->toBeTrue();
+    });
+
+    it('versions the lightweight sheet by both hashes', function () {
+        $full = state(alt: str_repeat('a', 64), baseHash: str_repeat('b', 64));
+        $light = $full->with(lightweight: true);
+
+        expect($full->version())->toBe('aaaaaaaa')
+            ->and($light->version())->not->toBe('aaaaaaaa')
+            ->and($light->with(baseHash: str_repeat('c', 64))->version())->not->toBe($light->version())
+            ->and(State::fromArray($light->toArray())?->lightweight)->toBeTrue()
+            ->and(State::fromArray($full->toArray())?->lightweight)->toBeFalse();
     });
 });
 
@@ -139,6 +155,69 @@ describe('SheetStore', function () {
             ->and(is_dir($this->dir . '/uploads/darkmode'))->toBeFalse();
     });
 
+    it('builds the lightweight diff after the switch-back, and drops it', function () {
+        $dark = SHEET . "\n.uk-card{color:#fff;padding:20px}\n";
+        $light = SHEET . "\n.uk-card{color:#222;padding:20px}\n";
+        file_put_contents($this->dir . '/css/theme.1.css', $dark);
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+
+        expect(fn() => $this->store->buildDiff($state))->toThrow(InvalidSheet::class, 'Switch the customizer back');
+
+        file_put_contents($this->dir . '/css/theme.1.css', $light);
+        $built = $this->store->buildDiff($state);
+        $diff = (string) file_get_contents($this->store->diffPath(1));
+
+        expect($built->lightweight)->toBeTrue()
+            ->and($built->baseHashAtCapture)->toBe(hash('sha256', $light))
+            ->and($this->store->usesDiff($built))->toBeTrue()
+            ->and($this->store->sheetUrl($built))->toBe('https://example.test/uploads/darkmode/theme.1.alt.diff.css')
+            ->and($diff)->toContain('html:not([data-color-scheme="light"]) .uk-card{color:#fff}')
+            ->and($diff)->not->toContain('padding');
+
+        $full = $this->store->dropDiff($built);
+        expect($full->lightweight)->toBeFalse()
+            ->and(is_file($this->store->diffPath(1)))->toBeFalse()
+            ->and($this->store->sheetUrl($full))->toBe('https://example.test/uploads/darkmode/theme.1.alt.css');
+    });
+
+    it('falls back to the full sheet when the diff file is missing, and a re-capture drops it', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#fff}');
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#000}');
+        $built = $this->store->buildDiff($state);
+
+        $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        expect(is_file($this->store->diffPath(1)))->toBeFalse()
+            ->and($this->store->usesDiff($built))->toBeFalse()
+            ->and($this->store->sheetUrl($built))->toEndWith('/theme.1.alt.css');
+    });
+
+    it('builds the RTL diff too, and serves it for RTL pages', function () {
+        foreach (['', '.rtl'] as $suffix) {
+            file_put_contents($this->dir . "/css/theme.1{$suffix}.css", SHEET . ".a{color:#fff}/*{$suffix}*/");
+        }
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#000}');
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', SHEET . '.a{color:#111}');
+
+        $built = $this->store->buildDiff($state);
+
+        expect(file_get_contents($this->store->diffPath(1, true)))->toContain('.a{color:#fff}')
+            ->and($this->store->sheetUrl($built, true))->toEndWith('/theme.1.alt.diff.rtl.css');
+
+        unlink($this->store->diffPath(1, true));
+        expect($this->store->usesDiff($built))->toBeFalse();
+    });
+
+    it('refuses a diff with no colour change', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{padding:1px}');
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{padding:2px}');
+
+        expect(fn() => $this->store->buildDiff($state))->toThrow(InvalidSheet::class, 'no colour differences')
+            ->and(is_file($this->store->diffPath(1)))->toBeFalse();
+    });
+
     it('clears captured files', function () {
         file_put_contents($this->dir . '/css/theme.1.css', SHEET);
         $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
@@ -176,6 +255,17 @@ describe('HeadTags', function () {
             ->and($tags)->not->toHaveKey('style:darkmode-logo');
     });
 
+    it('keeps the base on in lightweight mode and marks the diff link', function () {
+        $tags = HeadTags::build(state(), ['href' => '/t.css'], '/diff.css', '', LOGO, true);
+
+        expect($tags['style:theme']['media'])->toBe('all')
+            ->and($tags['style:darkmode-alt'])->toMatchArray([
+                'href' => '/diff.css', 'media' => '(prefers-color-scheme: dark)', 'data-mode' => 'diff',
+            ])
+            ->and(HeadTags::build(state(), ['href' => '/t.css'], '/a.css', '', LOGO)['style:darkmode-alt'])
+            ->not->toHaveKey('data-mode');
+    });
+
     it('ships logo rules for explicit dark and for auto without JavaScript', function () {
         $css = (string) file_get_contents(__DIR__ . '/../../modules/darkmode/assets/logo.css');
 
@@ -191,5 +281,59 @@ describe('HeadTags', function () {
         expect($js)->toStartWith('(function () {')
             ->and($js)->not->toContain('Dark Mode for YOOtheme Pro')
             ->and(strlen($js))->toBeLessThan(2048);
+    });
+});
+
+describe('CssDiff', function () {
+    it('keeps only changed colour declarations, scoped under the alternate scheme', function () {
+        $base = ".a{color:#000;margin:0}\n.b{background:#fff}\nhtml{color:#111}\n:root{--uk-inverse:dark}";
+        $alt = ".a{color:#fff;margin:4px}\n.b{background:#fff}\nhtml{color:#eee}\n:root{--uk-inverse:light}\n.c{border-color:red}";
+
+        $css = CssDiff::build($base, $alt, Scheme::Dark);
+        $scope = 'html:not([data-color-scheme="light"])';
+
+        expect($css)->toContain("{$scope} .a{color:#fff}")
+            ->and($css)->toContain("{$scope} .c{border-color:red}")
+            ->and($css)->toContain("{$scope}{color:#eee}")
+            ->and($css)->toContain("{$scope}{--uk-inverse:light}")
+            ->and($css)->not->toContain('.b{')
+            ->and($css)->not->toContain('margin');
+    });
+
+    it('splits selector lists and declarations only at top level', function () {
+        $base = '.x:not(.a, .b), .y{color:#000;background:url("data:image/svg+xml;utf8,<svg a=\'1;2\'/>")}';
+        $alt = '.x:not(.a, .b), .y{color:#fff;background:url("data:image/svg+xml;utf8,<svg a=\'3;4\'/>")}';
+
+        $css = CssDiff::build($base, $alt, Scheme::Dark);
+
+        expect($css)->toContain('html:not([data-color-scheme="light"]) .x:not(.a, .b),html:not([data-color-scheme="light"]) .y{')
+            ->and($css)->toContain("url(\"data:image/svg+xml;utf8,<svg a='3;4'/>\")");
+    });
+
+    it('gives vendor-prefixed selectors their own rule', function () {
+        $css = CssDiff::build(
+            '.r::-moz-range-track, .r::-webkit-slider-runnable-track{background:#000}',
+            '.r::-moz-range-track, .r::-webkit-slider-runnable-track{background:#fff}',
+            Scheme::Dark,
+        );
+
+        expect(substr_count($css, '{background:#fff}'))->toBe(2);
+    });
+
+    it('keeps @media and nested @supports, and skips @keyframes and @font-face', function () {
+        $base = "@media (min-width: 640px){@supports (display:grid){.g{color:#000}}}\n@keyframes k{from{color:#000}}\n@font-face{font-family:x;src:url(a.woff)}";
+        $alt = "@media (min-width: 640px){@supports (display:grid){.g{color:#fff}}}\n@keyframes k{from{color:#fff}}\n@font-face{font-family:y;src:url(b.woff)}";
+
+        $css = CssDiff::build($base, $alt, Scheme::Dark);
+
+        expect($css)->toContain("@media (min-width: 640px){\n@supports (display:grid){\nhtml:not([data-color-scheme=\"light\"]) .g{color:#fff}\n}\n}")
+            ->and($css)->not->toContain('keyframes')
+            ->and($css)->not->toContain('font-face');
+    });
+
+    it('scopes a light mode for a dark base, and returns nothing without a change', function () {
+        expect(CssDiff::build('.a{color:#fff}', '.a{color:#000}', Scheme::Light))
+            ->toContain('html:not([data-color-scheme="dark"]) .a{color:#000}')
+            ->and(CssDiff::build('.a{color:#fff}', '.a{color:#fff}', Scheme::Dark))->toBe('');
     });
 });

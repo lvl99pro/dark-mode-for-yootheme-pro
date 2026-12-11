@@ -8,7 +8,8 @@ namespace DarkMode;
  * Copies YOOtheme's compiled stylesheet into the plugin's own directory as the alternate scheme.
  * Capture is a copy, not a compile: YOOtheme's customizer already compiled the sheet.
  *
- * File names are fixed (theme.{id}.alt.css / theme.{id}.alt.rtl.css); no user input reaches a path.
+ * File names are fixed (theme.{id}.alt[.rtl].css, and theme.{id}.alt.diff[.rtl].css for lightweight
+ * mode); no user input reaches a path.
  */
 final class SheetStore
 {
@@ -31,6 +32,68 @@ final class SheetStore
     public function altUrl(int $themeId, bool $rtl = false): string
     {
         return rtrim($this->storeUrl, '/') . '/theme.' . $themeId . '.alt' . ($rtl ? '.rtl' : '') . '.css';
+    }
+
+    public function diffPath(int $themeId, bool $rtl = false): string
+    {
+        return $this->storeDir . '/theme.' . $themeId . '.alt.diff' . ($rtl ? '.rtl' : '') . '.css';
+    }
+
+    /** The sheet to link: the diff in lightweight mode (when it is on disk), else the full sheet. */
+    public function sheetUrl(State $state, bool $rtl = false): string
+    {
+        $name = 'theme.' . $state->themeId . '.alt' . ($this->usesDiff($state) ? '.diff' : '') . ($rtl ? '.rtl' : '') . '.css';
+
+        return rtrim($this->storeUrl, '/') . '/' . $name;
+    }
+
+    /** Lightweight mode is on and its files are present (otherwise the full sheet is served). */
+    public function usesDiff(State $state): bool
+    {
+        return $state->lightweight
+            && is_file($this->diffPath($state->themeId))
+            && (!$state->hasRtl || is_file($this->diffPath($state->themeId, true)));
+    }
+
+    /**
+     * Lightweight mode: diffs the current base sheet against the captured one and stores the result.
+     * Needs the owner's main style to be compiled again (after the switch-back).
+     *
+     * @throws InvalidSheet when the base is missing, still the captured sheet, or has no colour change
+     * @throws \RuntimeException when the store directory cannot be written
+     */
+    public function buildDiff(State $state): State
+    {
+        $baseHash = $this->currentBaseHash($state->themeId);
+        if ($baseHash === null || $state->isSameAsBase($baseHash)) {
+            throw new InvalidSheet('Switch the customizer back to your main style and save it first.');
+        }
+
+        $diffs = [];
+        foreach ($state->hasRtl ? [false, true] : [false] as $rtl) {
+            $base = $this->read($this->basePath($state->themeId, $rtl));
+            SheetValidator::validate($base);
+            $diff = CssDiff::build($base, $this->read($this->altPath($state->themeId, $rtl)), $state->alt());
+            if ($diff === '') {
+                throw new InvalidSheet('The two styles have no colour differences.');
+            }
+            $diffs[$this->diffPath($state->themeId, $rtl)] = $diff;
+        }
+
+        $this->ensureDir();
+        foreach ($diffs as $path => $diff) {
+            $this->writeAtomic($path, $diff);
+        }
+
+        return $state->with(baseHash: $baseHash, lightweight: true);
+    }
+
+    /** Back to the full alternate sheet: removes the diff files. */
+    public function dropDiff(State $state): State
+    {
+        $this->removeDiffs($state->themeId);
+
+        return $state->with(lightweight: false);
     }
 
     /** SHA-256 of the current base sheet, or null when YOOtheme has not compiled one yet. */
@@ -59,10 +122,12 @@ final class SheetStore
         }
 
         $this->ensureDir();
+        $this->removeDiffs($themeId); // built from the previous capture; lightweight mode starts off
         $this->writeAtomic($this->altPath($themeId), $css);
         if ($rtl !== null) {
             $this->writeAtomic($this->altPath($themeId, true), $rtl);
         } elseif (is_file($this->altPath($themeId, true))) {
+            // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
             unlink($this->altPath($themeId, true));
         }
 
@@ -87,6 +152,19 @@ final class SheetStore
         foreach ([false, true] as $rtl) {
             $path = $this->altPath($themeId, $rtl);
             if (is_file($path)) {
+                // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
+                unlink($path);
+            }
+        }
+        $this->removeDiffs($themeId);
+    }
+
+    private function removeDiffs(int $themeId): void
+    {
+        foreach ([false, true] as $rtl) {
+            $path = $this->diffPath($themeId, $rtl);
+            if (is_file($path)) {
+                // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
                 unlink($path);
             }
         }
@@ -126,11 +204,13 @@ final class SheetStore
         $tmp = $path . '.' . bin2hex(random_bytes(6)) . '.tmp';
 
         if (file_put_contents($tmp, $contents) !== strlen($contents)) {
+            // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
             @unlink($tmp);
             throw new \RuntimeException(sprintf('Unable to write %s.', basename($path)));
         }
 
         if (!rename($tmp, $path)) {
+            // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
             @unlink($tmp);
             throw new \RuntimeException(sprintf('Unable to move %s into place.', basename($path)));
         }

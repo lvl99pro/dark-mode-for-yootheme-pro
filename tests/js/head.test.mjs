@@ -6,13 +6,16 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../modules/darkmode/assets/head.js', import.meta.url), 'utf8');
 
-function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true } = {}) {
+function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false } = {}) {
   const attrs = {};
   const events = [];
   const listeners = [];
   const store = new Map(stored ? [['darkmode', stored]] : []);
-  const link = (scheme) => ({ media: `(prefers-color-scheme: ${scheme})`, getAttribute: () => scheme });
-  const els = links ? { 'darkmode-base': link(base), 'darkmode-alt': link(base === 'light' ? 'dark' : 'light') } : {};
+  const link = (scheme, mode = null) => ({
+    media: `(prefers-color-scheme: ${scheme})`,
+    getAttribute: (name) => (name === 'data-mode' ? mode : scheme),
+  });
+  const els = links ? { 'darkmode-base': link(base), 'darkmode-alt': link(base === 'light' ? 'dark' : 'light', diff ? 'diff' : null) } : {};
   const mq = { matches: osDark, addEventListener: (_, fn) => listeners.push(fn) };
   const localStorage = {
     getItem: (k) => { if (storageThrows) throw new Error('blocked'); return store.has(k) ? store.get(k) : null; },
@@ -51,6 +54,16 @@ test('dark base: the captured sheet is the light mode', () => {
   const r = run({ base: 'dark', osDark: false });
   assert.equal(r.attrs['data-color-scheme'], 'light');
   assert.equal(r.els['darkmode-alt'].media, 'all');
+});
+
+test('lightweight mode: the base sheet stays on, only the diff switches', () => {
+  const r = run({ diff: true, osDark: true });
+  assert.equal(r.attrs['data-color-scheme'], 'dark');
+  assert.equal(r.els['darkmode-alt'].media, 'all');
+  assert.equal(r.els['darkmode-base'].media, 'all');
+  r.window.darkmode.set('light');
+  assert.equal(r.els['darkmode-alt'].media, 'not all');
+  assert.equal(r.els['darkmode-base'].media, 'all');
 });
 
 test('set() persists, applies and dispatches darkmode:change; auto clears storage', () => {

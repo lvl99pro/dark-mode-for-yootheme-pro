@@ -12,6 +12,9 @@ namespace DarkMode;
  *   <script>head.js</script>
  *   <link assets/logo.css> inverse logo in the dark scheme (light base only)
  *
+ * Lightweight mode ($diff): the base link keeps media="all" and the second link is the colour diff
+ * (data-mode="diff"), switched exactly like the full alternate sheet.
+ *
  * The media queries alone give correct "auto" behaviour without JavaScript; head.js then applies
  * the visitor's saved choice before first paint and sets the CSS `color-scheme` on <html>.
  * (No <meta name="color-scheme">: YOOtheme on WordPress prints only style:* and script:* metadata.)
@@ -26,12 +29,12 @@ final class HeadTags
      *        A file, not inline CSS: YOOtheme on Joomla does not forward inline <style> metadata.
      * @return array<string, array<string, mixed>|string> metadata name => attributes, or inline value
      */
-    public static function build(State $state, array $baseAttributes, string $altUrl, string $script, array $logoCss): array
+    public static function build(State $state, array $baseAttributes, string $altUrl, string $script, array $logoCss, bool $diff = false): array
     {
         return [
             'style:theme' => [
                 'id' => 'darkmode-base',
-                'media' => $state->base->mediaQuery(),
+                'media' => $diff ? 'all' : $state->base->mediaQuery(),
                 'data-scheme' => $state->base->value,
             ] + $baseAttributes,
             'style:darkmode-alt' => [
@@ -40,7 +43,7 @@ final class HeadTags
                 'media' => $state->alt()->mediaQuery(),
                 'data-scheme' => $state->alt()->value,
                 'version' => $state->version(),
-            ],
+            ] + ($diff ? ['data-mode' => 'diff'] : []),
             'script:darkmode-head' => $script,
         ] + ($state->base === Scheme::Light ? ['style:darkmode-logo' => $logoCss] : []);
     }

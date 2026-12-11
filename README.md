@@ -50,7 +50,11 @@ pages that contain a toggle.
 - Captured sheets go to `images/darkmode/`. The state is kept in the plugin's own `custom_data`, so
   saving the options form never erases it.
 
-**Not yet:** the lightweight diff mode (M2). A toggle as a menu item is planned for v2.
+**Lightweight mode** (opt-in): once your main style is active again, the settings page can build a
+sheet holding only the colour changes, about 8–15 KB gzip instead of about 45–50 KB. Inverse
+sections (primary or secondary backgrounds) can differ slightly from the full sheet.
+
+**Not yet:** a toggle as a menu item (planned for v2).
 
 ## Develop
 

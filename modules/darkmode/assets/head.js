@@ -1,12 +1,13 @@
 /* Dark Mode for YOOtheme Pro — inlined right after the two theme stylesheets, before first paint.
  * Reads everything from the <link> tags (no server values): #darkmode-base / #darkmode-alt with
  * data-scheme="light|dark". Preference in localStorage['darkmode']: "light" | "dark" (absent = auto).
- * Without JavaScript the links' media queries already follow the OS setting. */
+ * Without JavaScript the links' media queries already follow the OS setting.
+ * Lightweight mode (#darkmode-alt data-mode="diff"): the base sheet stays on, only the diff switches. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
   if (!base || !alt) return;
-  var altScheme = alt.getAttribute('data-scheme');
+  var altScheme = alt.getAttribute('data-scheme'), diff = alt.getAttribute('data-mode') === 'diff';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
   function pref() {
@@ -21,7 +22,7 @@
   function apply(p) {
     var scheme = p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
     var useAlt = scheme === altScheme;
-    base.media = useAlt ? 'not all' : 'all';
+    base.media = useAlt && !diff ? 'not all' : 'all';
     alt.media = useAlt ? 'all' : 'not all';
     root.setAttribute('data-color-scheme', scheme);
     root.setAttribute('data-color-scheme-pref', p);

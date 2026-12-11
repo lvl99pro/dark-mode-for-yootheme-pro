@@ -69,8 +69,17 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - an edited label reaches the live preview before saving;
    - "Save Layout" persists, and the public page then renders one more toggle, as three buttons,
      with the edited label.
+6. `fixtures synthetic` again, then `lightweight.e2e.js` (12 checks), through the real settings page:
+   - the first admin view pairs the capture with the main style: no false "saved again" warning;
+   - "Use lightweight mode" is offered, and turns the mode on;
+   - the front end links the diff (`data-mode="diff"`), which holds only changed colours, scoped to
+     the alternate scheme;
+   - auto with OS dark and OS light, explicit light over OS dark, the toggle: the base sheet stays on
+     and only the diff switches;
+   - JavaScript disabled, with OS dark and with OS light;
+   - "Use the full sheet" links the full alternate sheet again.
 
-### Joomla (45 checks)
+### Joomla (57 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -82,8 +91,9 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - the "still the captured one" warning;
   - the alternate link appears on the front end;
   - remove, after which the front end is inert.
-- `front.e2e.js` (29 checks) and `builder.e2e.js` (8 checks): the same files as on WordPress, with
-  the URLs and the template style filled in by `run.sh`.
+- `front.e2e.js` (29 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
+  same files as on WordPress, with the URLs, the template style and the extension id filled in by
+  `run.sh`.
 
 ## Gaps
 
@@ -93,7 +103,9 @@ tests/e2e/run.sh [wordpress|joomla|all]
   site owner's palette, measured in `../../spike/`.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
-- **RTL:** covered by the `SheetStore` unit tests only.
+- **RTL:** covered by the `SheetStore` unit tests only (capture and the lightweight diff).
+- **Lightweight fidelity on real styles:** e2e uses the synthetic sheet; the PHP diff was compared
+  byte for byte with the spike's `diff.mjs`, whose pixel results are in `../../spike/`.
 - **Firefox** and **Safari**: only Chromium runs here.
 - **Joomla, several YOOtheme styles:** the sandbox has one style (id 13). The per-style state is
   exercised only for that id.
