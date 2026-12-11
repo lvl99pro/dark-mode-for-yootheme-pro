@@ -117,7 +117,8 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - **RTL:** covered by the `SheetStore` unit tests only (capture and the lightweight diff).
 - **Real styles:** e2e uses the synthetic sheet. A manual smoke test on 2026-12-11 captured Fuse
   Dark Yellow over Fuse on WordPress through the customizer. Full sheet vs lightweight: 0.00 % pixel
-  difference on the home page and a post. It found the relative-URL bug fixed in 0.4.1. Joomla had
-  no visual smoke test; the URL check above runs there on its real sheet.
+  difference on the home page and a post. It found the relative-URL bug fixed in 0.4.1. The same
+  test on Joomla (style 13) gave 0.00 % too, at 51.8 KB vs 14.6 KB gzip, with fonts loading.
+  Pages without inverse sections, so the known lightweight limit did not show.
 - **Firefox** and **Safari**: only Chromium runs here.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.
