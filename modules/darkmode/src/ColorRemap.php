@@ -9,7 +9,8 @@ namespace DarkMode;
  * colour in declaration values. Each colour keeps its WCAG contrast ratio against the page
  * background, now measured against the opposite surface (dark text on a light page becomes light
  * text on a dark one, and the reverse); hue and chroma are kept (OKLCH). Dark translucent colours
- * (shadows) are kept. Selectors, at-rule preludes, custom properties, font, content and mask values and
+ * in shadows are kept; a translucent dark background (an overlay) is remapped like any other colour,
+ * so the text on it stays readable. Selectors, at-rule preludes, custom properties, font, content and mask values and
  * URLs are left alone, except the URL-encoded colours of inline SVG icons.
  *
  * Port of spike/auto/{colors,transform}.mjs (the reference): same operations in the same order, so
@@ -21,6 +22,9 @@ final class ColorRemap
 {
     /** OKLCH lightness of the dark surface (the light page background maps here). */
     private const DARK_SURFACE_L = 0.18;
+
+    /** Shadows keep their dark translucent colours: a shadow stays a shadow on a dark page. */
+    private const SHADOW = '/^(?:-webkit-)?(?:box-shadow|text-shadow|filter)$/';
 
     private const COLOR = '/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b(?:white|black)\b/';
 
@@ -100,7 +104,9 @@ final class ColorRemap
                 return $all;
             }
 
-            return $pre . $prop . $colon . preg_replace_callback(self::COLOR, fn(array $c): string => $this->map($c[0]), $value);
+            $shadow = preg_match(self::SHADOW, $prop) === 1;
+
+            return $pre . $prop . $colon . preg_replace_callback(self::COLOR, fn(array $c): string => $this->map($c[0], $shadow), $value);
         }, $masked);
 
         return (string) preg_replace_callback('/\x00(\d+)\x00/', fn(array $m): string => $urls[(int) $m[1]], $mapped);
@@ -116,7 +122,7 @@ final class ColorRemap
         );
     }
 
-    private function map(string $token): string
+    private function map(string $token, bool $shadow = false): string
     {
         $rgba = self::parse($token);
         if ($rgba === null) {
@@ -125,7 +131,7 @@ final class ColorRemap
         $this->stats['colors']++;
 
         $lch = self::toOklch($rgba);
-        if ($lch[3] < 1 && $lch[0] < 0.35) {
+        if ($shadow && $lch[3] < 1 && $lch[0] < 0.35) {
             $this->stats['kept']++;
 
             return $token;

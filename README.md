@@ -3,7 +3,7 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**, or one **generated from your main style** when you have none.
 
-- **Status:** 0.6.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
+- **Status:** 0.6.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** GPL-2.0-or-later. YOOtheme Pro is not included; see `NOTICE`.
@@ -90,7 +90,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.6.0      # -> dist/darkmode-{wordpress,joomla}-0.6.0.zip + SHA256SUMS
+bin/build.sh all 0.6.1      # -> dist/darkmode-{wordpress,joomla}-0.6.1.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 

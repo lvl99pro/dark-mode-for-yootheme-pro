@@ -10,6 +10,9 @@ a:hover, .white { color: #3086e7; background: #121212; }
 .uk-card { box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); border: 1px solid #272727; }
 .uk-alert { background: #181f27; color: #4692e7; }
 .uk-overlay { background: rgba(18, 18, 18, 0.8); }
+.uk-overlay-primary { background: rgba(216, 216, 220, 0.93); }
+.uk-overlay-primary .uk-h3 { color: #121212; }
+.uk-divider { border-top: 1px solid rgba(255, 255, 255, 0.1); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
 .uk-select { background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%238e8e8e%22%2F%3E%3Cpath%20stroke%3D%22%23d8d8dc%22%2F%3E%3C%2Fsvg%3E"); }
 .uk-hero { background: url(../images/hero-#fff.jpg) no-repeat, linear-gradient(#191919, rgba(18, 18, 18, 0.502)); }
 .uk-label::before { content: "#000"; font-family: "White Rabbit", black; color: #ececec; }

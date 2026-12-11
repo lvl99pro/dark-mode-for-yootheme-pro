@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-11
+
+### Fixed
+
+- Automatic variant: text on dark translucent backgrounds (overlay "primary" on images, for example)
+  was remapped while the background was kept, so it became unreadable (Fuse: 4.83:1 -> 1.24:1). Dark
+  translucent colours are now kept only in shadows (`box-shadow`, `text-shadow`, `filter`); overlay
+  backgrounds and translucent borders (dividers) are remapped with the text on them. Click
+  *Generate again* to apply it.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

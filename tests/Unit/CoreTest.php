@@ -440,7 +440,7 @@ describe('ColorRemap', function () {
         $out = ColorRemap::remap((string) file_get_contents("{$dir}/remap-{$name}.css"));
 
         expect($out['css'])->toBe(file_get_contents("{$dir}/remap-{$name}.expected.css"))
-            ->and($out['stats'])->toBe(['colors' => 21, 'changed' => 20, 'kept' => 1]);
+            ->and($out['stats'])->toBe(['colors' => 25, 'changed' => 23, 'kept' => 2]);
     })->with(['light', 'dark']);
 
     it('keeps each colour\'s contrast against the page, on the opposite surface', function () {
@@ -457,6 +457,19 @@ describe('ColorRemap', function () {
             ->and(ColorRemap::isLight("html{background:#121212}"))->toBeFalse();
     });
 
+    it('remaps a dark translucent overlay with its text, so the text stays readable', function () {
+        $out = ColorRemap::remap('html{background:#fff}.o{background:rgba(48,48,51,.93)}.o .t{color:#fff}.d{border-top:1px solid rgba(0,0,0,.1)}')['css'];
+        preg_match('/\.o\{background:(rgba\([^)]*\))\}/', $out, $bg);
+        preg_match('/\.o \.t\{color:(#[0-9a-f]{6})\}/', $out, $text);
+        $ratio = fn(array $x, array $y) => (max(ColorRemap::luminance($x), ColorRemap::luminance($y)) + 0.05) / (min(ColorRemap::luminance($x), ColorRemap::luminance($y)) + 0.05);
+        $overlay = ColorRemap::parse($bg[1]);
+        $page = [18.0, 18.0, 18.0, 1.0];
+        $composited = array_map(fn(int $i) => $overlay[$i] * $overlay[3] + $page[$i] * (1 - $overlay[3]), [0, 1, 2]) + [3 => 1.0];
+
+        expect($ratio(ColorRemap::parse($text[1]), $composited))->toBeGreaterThan(4.5)
+            ->and($out)->not->toContain('rgba(0, 0, 0, 0.1)');
+    });
+
     it('leaves selectors, urls, custom properties, fonts and shadows alone, and remaps inline SVG icons', function () {
         $out = ColorRemap::remap((string) file_get_contents(dirname(__DIR__) . '/fixtures/remap-light.css'))['css'];
 
@@ -464,7 +477,8 @@ describe('ColorRemap', function () {
             ->and($out)->toContain('url(../images/hero-#fff.jpg)')
             ->and($out)->toContain('--accent: #1e87f0')
             ->and($out)->toContain('content: "#000"; font-family: "White Rabbit", black;')
-            ->and($out)->toContain('rgba(0, 0, 0, 0.08)')
+            ->and($out)->toContain('box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08)')
+            ->and($out)->toContain('text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2)')
             ->and($out)->not->toContain('%23666')
             ->and($out)->not->toContain('%23303033');
     });
