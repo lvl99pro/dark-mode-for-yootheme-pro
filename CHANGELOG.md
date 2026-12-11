@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Dark images: a **Dark Mode Image** field below the *Image* field of every builder element that has
+  one. The dark image goes through YOOtheme's own image pipeline (resizing, `srcset`, WebP/AVIF
+  sources) and replaces the main one while the dark scheme is active, before first paint and on
+  every switch. Each element keeps its own dark image, even when several share the same main image.
+  Off below YOOtheme Pro 5.0.53 (CVE-2026-102785).
+
+### Changed
+
+- The inline head script is printed without its comments and indentation.
+
 ## [0.7.1] - 2026-12-11
 
 ### Changed
