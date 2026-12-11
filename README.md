@@ -52,8 +52,10 @@ pages that contain a toggle.
   saving the options form never erases it.
 
 **Lightweight mode** (opt-in): once your main style is active again, the settings page can build a
-sheet holding only the colour changes, about 8–15 KB gzip instead of about 45–50 KB. Inverse
-sections (primary or secondary backgrounds) can differ slightly from the full sheet.
+sheet holding only the colour changes, about 8–15 KB gzip instead of about 30–50 KB. Known limit:
+in a section that your main style renders as inverse (for example a Secondary section with white
+text), text, links and buttons can keep that inverse colour instead of the alternate style's accent.
+Use the full sheet if exact colours there matter.
 
 **Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
 Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.

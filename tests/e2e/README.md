@@ -119,6 +119,8 @@ tests/e2e/run.sh [wordpress|joomla|all]
   Dark Yellow over Fuse on WordPress through the customizer. Full sheet vs lightweight: 0.00 % pixel
   difference on the home page and a post. It found the relative-URL bug fixed in 0.4.1. The same
   test on Joomla (style 13) gave 0.00 % too, at 51.8 KB vs 14.6 KB gzip, with fonts loading.
-  Pages without inverse sections, so the known lightweight limit did not show.
+  An inverse-section page (Default, Muted, Primary, Secondary) gave 0.26 %, all in the Secondary
+  section: in lightweight mode its text, links and primary button stay white instead of the dark
+  style's accent. This is the documented lightweight limit; see the spec.
 - **Firefox** and **Safari**: only Chromium runs here.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.
