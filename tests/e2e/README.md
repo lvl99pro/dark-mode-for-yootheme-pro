@@ -14,7 +14,7 @@ the shared sandbox is left clean.
 npm ci
 
 # 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.7.1
+bin/build.sh all 0.8.0
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
 docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
 docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
