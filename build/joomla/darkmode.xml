@@ -4,7 +4,7 @@
     <version>{{VERSION}}</version>
     <description>Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.</description>
     <creationDate>{{DATE}}</creationDate>
-    <license>GPL-2.0-or-later</license>
+    <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\DarkMode</namespace>
     <scriptfile>script.php</scriptfile>
     <files>

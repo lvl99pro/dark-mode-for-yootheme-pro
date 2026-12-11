@@ -3,10 +3,11 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**, or one **generated from your main style** when you have none.
 
-- **Status:** 0.7.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
+- **Status:** 0.7.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
-- **Licence:** GPL-2.0-or-later. YOOtheme Pro is not included; see `NOTICE`.
+- **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
+  included; see `NOTICE`.
 
 ## How it works
 
@@ -98,7 +99,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.7.0      # -> dist/darkmode-{wordpress,joomla}-0.7.0.zip + SHA256SUMS
+bin/build.sh all 0.7.1      # -> dist/darkmode-{wordpress,joomla}-0.7.1.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 
@@ -122,3 +123,9 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 | `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
 | `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
 | `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |
+
+## License
+
+MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICENSE`. Releases up
+to 0.7.0 were published under GPL-2.0-or-later and stay available under it. YOOtheme Pro is not
+included; see `NOTICE`.

@@ -2,7 +2,7 @@
     "name": "yootheme-darkmode/darkmode",
     "description": "Dark Mode for YOOtheme Pro: flash-free light/dark scheme switching using a second style designed in the YOOtheme customizer.",
     "type": "project",
-    "license": "GPL-2.0-or-later",
+    "license": "MIT",
     "require": {
         "php": ">=8.1"
     },
