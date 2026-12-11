@@ -31,7 +31,8 @@ final class StylesField extends FormField
             return '<div class="alert alert-info">No YOOtheme Pro template style found.</div>';
         }
 
-        $html = '<p>For each style: open the YOOtheme customizer, pick or design the alternate style (for example a dark style) and save it. Then click <strong>Capture</strong> here, and switch the customizer back to your main style and save it.</p>'
+        $html = '<p>Quickest way: in the YOOtheme customizer of a template style, pick the alternate style (for example a dark style) in Style, then open <strong>Settings &gt; Dark Mode</strong> and click Capture. Nothing is saved as your site style.</p>'
+            . '<p>Or from here: open the customizer, pick or design the alternate style and save it. Then click <strong>Capture</strong> here, and switch the customizer back to your main style and save it.</p>'
             . '<table class="table" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
 
         foreach ($styles as $id => $title) {
@@ -44,7 +45,7 @@ final class StylesField extends FormField
             $captured = $state && $store->has($state);
 
             $status = $captured
-                ? sprintf('%s scheme captured on %s.', self::e(ucfirst($state->alt()->value)), self::e($state->capturedAt))
+                ? sprintf('%s scheme captured%s on %s.', self::e(ucfirst($state->alt()->value)), $state->style !== '' ? ' from ' . self::e($state->style) : '', self::e($state->capturedAt))
                 : 'No alternate scheme captured.';
             if ($captured && $baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $status .= '<br><span class="text-warning">The main style is still the captured one: switch the customizer back and save.</span>';

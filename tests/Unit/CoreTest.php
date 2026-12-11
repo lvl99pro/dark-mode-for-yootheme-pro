@@ -148,6 +148,38 @@ describe('SheetStore', function () {
             ->and($state->isSameAsBase(hash('sha256', $css)))->toBeTrue();
     });
 
+    it('captures a sheet compiled in the customizer, paired at once with the main style on disk', function () {
+        $main = SHEET . '.uk-card{color:#222}';
+        file_put_contents($this->dir . '/css/theme.1.css', $main);
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', $main); // YOOtheme always writes both
+        $dark = SHEET . '.uk-card{color:#fff}@font-face{src:url(../fonts/a.woff2)}';
+
+        $state = $this->store->captureCompiled(1, Scheme::Light, 'Fuse - Dark Yellow', $dark, $dark . '/*rtl*/', new DateTimeImmutable('2026-12-11T10:00:00Z'));
+
+        expect($state->isPaired())->toBeTrue()
+            ->and($state->baseHashAtCapture)->toBe(hash('sha256', $main))
+            ->and($state->isSameAsBase(hash('sha256', $main)))->toBeFalse()
+            ->and($state->isStale(hash('sha256', $main)))->toBeFalse()
+            ->and($state->style)->toBe('Fuse - Dark Yellow')
+            ->and($state->hasRtl)->toBeTrue()
+            ->and(file_get_contents($this->store->altPath(1)))->toContain('url(/wp-content/themes/yootheme/css/../fonts/a.woff2)')
+            ->and(file_get_contents($this->store->altPath(1, true)))->toEndWith('/*rtl*/')
+            ->and(file_get_contents($this->dir . '/css/theme.1.css'))->toBe($main);
+
+        // Lightweight mode works straight away: no switch-back to wait for.
+        expect($this->store->buildDiff($state)->lightweight)->toBeTrue();
+    });
+
+    it('refuses a compiled sheet without the YOOtheme header, and keeps the previous capture', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET);
+        $this->store->captureCompiled(1, Scheme::Light, 'a', SHEET . '.a{color:#fff}', null, new DateTimeImmutable());
+
+        expect(fn() => $this->store->captureCompiled(1, Scheme::Light, 'b', '.a{color:#000}', null, new DateTimeImmutable()))
+            ->toThrow(InvalidSheet::class, 'header comment missing')
+            ->and(file_get_contents($this->store->altPath(1)))->toBe(SHEET . '.a{color:#fff}')
+            ->and(is_file($this->store->altPath(1, true)))->toBeFalse();
+    });
+
     it('drops a stale RTL copy when the theme has none any more', function () {
         file_put_contents($this->dir . '/css/theme.1.css', SHEET);
         file_put_contents($this->dir . '/css/theme.1.rtl.css', SHEET);

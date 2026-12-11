@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Capture from inside the customizer: *Settings → Dark Mode → Capture current style* takes the
+  style being edited, compiled by YOOtheme's own Styler (LTR and RTL), without saving it as the site
+  style. The capture is paired with the main style at once: no switch-back step, and lightweight
+  mode is available straight away. Google Fonts are made local as YOOtheme does on save.
+
 ## [0.4.1] - 2026-12-11
 
 ### Fixed

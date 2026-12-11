@@ -52,4 +52,14 @@ final class WordpressPlatform implements Platform
     {
         delete_option(self::OPTION);
     }
+
+    public function canCapture(): bool
+    {
+        return current_user_can('edit_theme_options');
+    }
+
+    public function log(string $level, string $event, array $fields = []): void
+    {
+        error_log((string) json_encode(['plugin' => 'darkmode', 'level' => $level, 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES));
+    }
 }

@@ -8,6 +8,7 @@ use DarkMode\Platform;
 use DarkMode\SheetStore;
 use DarkMode\State;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
 
@@ -60,6 +61,20 @@ final class JoomlaPlatform implements Platform
             unset($data['states'][(string) $themeId]);
         }
         $this->save($data);
+    }
+
+    /** Same right as the plugin's options page (DarkMode::onAjax). */
+    public function canCapture(): bool
+    {
+        $user = Factory::getApplication()->getIdentity();
+
+        return $user !== null && $user->authorise('core.admin');
+    }
+
+    public function log(string $level, string $event, array $fields = []): void
+    {
+        $priority = ['ERROR' => Log::ERROR, 'WARN' => Log::WARNING][$level] ?? Log::INFO;
+        Log::add((string) json_encode(['plugin' => 'darkmode', 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES), $priority, 'darkmode');
     }
 
     /** @return array<string, mixed> */

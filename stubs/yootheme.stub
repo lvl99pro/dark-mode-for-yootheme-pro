@@ -6,6 +6,8 @@ namespace YOOtheme;
 class Config
 {
     public function get(string $key, mixed $default = null): mixed {}
+
+    public function set(string $index, mixed $value): static {}
 }
 
 class Builder
@@ -45,3 +47,45 @@ class Metadata
  * @return T
  */
 function app(string $id) {}
+
+namespace Psr\Http\Message;
+
+interface StreamInterface
+{
+    public function __toString(): string;
+}
+
+interface UploadedFileInterface
+{
+    public function getStream(): StreamInterface;
+
+    public function getSize(): ?int;
+
+    public function getError(): int;
+}
+
+namespace YOOtheme\Http;
+
+class Request
+{
+    public function getParam(string $key, mixed $default = null): mixed {}
+
+    public function getUploadedFile(string $key): ?\Psr\Http\Message\UploadedFileInterface {}
+}
+
+class Response
+{
+    public function withStatus(int $code, string $reasonPhrase = ''): static {}
+
+    public function withJson(mixed $data, ?int $status = null, int $options = 0): static {}
+}
+
+namespace YOOtheme\Theme\Styler;
+
+class StyleFontLoader
+{
+    /** @return list<string> */
+    public function parse(string $source): array {}
+
+    public function css(string $url, string $basePath): ?string {}
+}
