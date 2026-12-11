@@ -127,6 +127,12 @@ if [[ "$target" == joomla || "$target" == all ]]; then
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
+    info="$(joomla_fixture multistyle)"
+    run multistyle-joomla.e2e.js joomla-multistyle \
+        -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
+        -e "s#SECOND_ID#$(json_field "$info" second_id)#g" \
+        -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
+        -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
 fi
 
 exit "$failed"

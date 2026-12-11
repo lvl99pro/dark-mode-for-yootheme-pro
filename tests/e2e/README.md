@@ -79,7 +79,7 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - JavaScript disabled, with OS dark and with OS light;
    - "Use the full sheet" links the full alternate sheet again.
 
-### Joomla (57 checks)
+### Joomla (68 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -94,6 +94,14 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - `front.e2e.js` (29 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
   same files as on WordPress, with the URLs, the template style and the extension id filled in by
   `run.sh`.
+- `joomla-fixtures.php multistyle` adds a second YOOtheme style (a copy of the default one, with its
+  own compiled sheet) and captures the synthetic sheet for it only. Then `multistyle-joomla.e2e.js`
+  (11 checks) renders each style with `?templateStyle=<id>` and checks, through the options page:
+  - one row per style, each with its own status and buttons;
+  - each style links only its own capture;
+  - lightweight mode for one style builds its diff against that style's own base sheet;
+  - capturing or removing for one style leaves the other one's state and files untouched.
+  `cleanup` deletes the second style, its sheets and its captured files.
 
 ## Gaps
 
@@ -107,6 +115,4 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - **Lightweight fidelity on real styles:** e2e uses the synthetic sheet; the PHP diff was compared
   byte for byte with the spike's `diff.mjs`, whose pixel results are in `../../spike/`.
 - **Firefox** and **Safari**: only Chromium runs here.
-- **Joomla, several YOOtheme styles:** the sandbox has one style (id 13). The per-style state is
-  exercised only for that id.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.

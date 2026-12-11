@@ -3,6 +3,8 @@
 // Joomla e2e fixtures, run inside the Joomla container: php joomla-fixtures.php <mode>
 //   reset     - remove captured files and state; (re)create the toggle test article
 //   synthetic - reset, then write a small synthetic alternate sheet and its state
+//   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
+//               compiled sheet) and capture the synthetic sheet for that second style only
 //   cleanup   - remove files, state and the test article; check the plugin row in
 // Uses the site's default YOOtheme template style. Prints JSON with the theme id and article URL.
 // The synthetic sheet is not YOOtheme code (header + a few known colours); see fixtures.php.
@@ -16,6 +18,20 @@ $p = $c->dbprefix;
 $root = '/var/www/html';
 
 $themeId = (int) $db->query("SELECT id FROM {$p}template_styles WHERE client_id = 0 AND template = 'yootheme' ORDER BY home DESC, id LIMIT 1")->fetch_row()[0];
+
+// A second style left by an earlier multistyle run: row, compiled sheets and captured files.
+const SECOND_TITLE = 'YOOtheme - darkmode e2e second style';
+$stmt = $db->prepare("SELECT id FROM {$p}template_styles WHERE client_id = 0 AND title = ?");
+$title = SECOND_TITLE;
+$stmt->bind_param('s', $title);
+$stmt->execute();
+foreach ($stmt->get_result()->fetch_all() as [$oldId]) {
+    $oldId = (int) $oldId;
+    foreach (array_merge(glob("{$root}/templates/yootheme/css/theme.{$oldId}{,.rtl}.css", GLOB_BRACE) ?: [], glob("{$root}/images/darkmode/theme.{$oldId}.alt*.css") ?: []) as $file) {
+        unlink($file);
+    }
+    $db->query("DELETE FROM {$p}template_styles WHERE id = {$oldId}");
+}
 
 // Files and state (state lives in the plugin row's custom_data, see JoomlaPlatform).
 foreach (glob("{$root}/images/darkmode/theme.{$themeId}.alt*.css") ?: [] as $file) {
@@ -52,21 +68,44 @@ if ($mode !== 'cleanup') {
     $url = "/index.php?option=com_content&view=article&id={$db->insert_id}&catid=2";
 }
 
-if ($mode === 'synthetic') {
+// Captures the synthetic sheet for one style: file plus state in the plugin row.
+$synthetic = static function (int $id) use ($db, $p, $root): void {
     $css = "/* YOOtheme Pro v0.0.0 compiled on 2026-12-10T00:00:00+00:00 (darkmode e2e fixture) */\n"
         . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n";
     @mkdir("{$root}/images/darkmode", 0o755, true);
-    file_put_contents("{$root}/images/darkmode/theme.{$themeId}.alt.css", $css);
+    file_put_contents("{$root}/images/darkmode/theme.{$id}.alt.css", $css);
+    // The fixture runs as root; the plugin (www-data) must be able to write next to these files.
+    @chown("{$root}/images/darkmode", 'www-data');
+    @chown("{$root}/images/darkmode/theme.{$id}.alt.css", 'www-data');
     $hash = hash('sha256', $css);
-    $state = ['states' => [(string) $themeId => [
-        'base' => 'light', 'theme_id' => $themeId, 'style' => 'e2e-synthetic',
+    $state = ['states' => [(string) $id => [
+        'base' => 'light', 'theme_id' => $id, 'style' => 'e2e-synthetic',
         'captured_at' => gmdate(DATE_ATOM), 'alt_hash' => $hash, 'base_hash_at_capture' => $hash, 'has_rtl' => false,
     ]]];
     $json = json_encode($state, JSON_UNESCAPED_SLASHES);
     $stmt = $db->prepare("UPDATE {$p}extensions SET custom_data = ? WHERE type = 'plugin' AND folder = 'system' AND element = 'darkmode'");
     $stmt->bind_param('s', $json);
     $stmt->execute();
+};
+
+if ($mode === 'synthetic') {
+    $synthetic($themeId);
+}
+
+$secondId = null;
+if ($mode === 'multistyle') {
+    $title = SECOND_TITLE;
+    $stmt = $db->prepare("INSERT INTO {$p}template_styles (template, client_id, home, title, inheritable, parent, params)
+        SELECT template, client_id, '0', ?, inheritable, parent, params FROM {$p}template_styles WHERE id = ?");
+    $stmt->bind_param('si', $title, $themeId);
+    $stmt->execute();
+    $secondId = (int) $db->insert_id;
+    // Its own compiled sheet, as YOOtheme writes it on save: a copy with one known difference.
+    $css = (string) file_get_contents("{$root}/templates/yootheme/css/theme.{$themeId}.css");
+    file_put_contents("{$root}/templates/yootheme/css/theme.{$secondId}.css", $css . "\n.uk-section-default{background:#fafafa}\n");
+    @chown("{$root}/templates/yootheme/css/theme.{$secondId}.css", 'www-data');
+    $synthetic($secondId);
 }
 
 $extensionId = (int) $db->query("SELECT extension_id FROM {$p}extensions WHERE type = 'plugin' AND folder = 'system' AND element = 'darkmode'")->fetch_row()[0];
-echo json_encode(['mode' => $mode, 'theme_id' => $themeId, 'extension_id' => $extensionId, 'toggle_url' => $url]), "\n";
+echo json_encode(['mode' => $mode, 'theme_id' => $themeId, 'second_id' => $secondId, 'extension_id' => $extensionId, 'toggle_url' => $url]), "\n";
