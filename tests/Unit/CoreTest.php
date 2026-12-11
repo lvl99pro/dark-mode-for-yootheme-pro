@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use DarkMode\ColorRemap;
+use DarkMode\ContrastReport;
 use DarkMode\CssDiff;
 use DarkMode\CssUrls;
 use DarkMode\HeadTags;
@@ -199,6 +200,26 @@ describe('SheetStore', function () {
             ->and($alt)->not->toContain('#f8f8f8')
             ->and(file_get_contents($this->dir . '/css/theme.1.css'))->toBe($main)
             ->and($this->store->buildDiff($state)->lightweight)->toBeTrue();
+    });
+
+    it('checks the contrast of the alternate sheet against the main one', function () {
+        $dir = dirname(__DIR__) . '/fixtures';
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . file_get_contents("{$dir}/contrast-main.css"));
+        $state = $this->store->captureCompiled(1, Scheme::Light, 'Dark', SHEET . file_get_contents("{$dir}/contrast-alt.css"), null, new DateTimeImmutable());
+
+        $report = $this->store->contrast($state, 3);
+
+        expect($report['total'])->toBeGreaterThan(3)
+            ->and($report['groups'])->toHaveCount(3)
+            ->and($report['groups'][0]['ratio'])->toBeLessThanOrEqual($report['groups'][1]['ratio'])
+            ->and($report['groups'][0]['examples'])->not->toBeEmpty();
+    });
+
+    it('refuses a contrast check while the main style is still the captured one', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET);
+        $state = $this->store->capture(1, Scheme::Light, 'Dark', new DateTimeImmutable());
+
+        expect(fn() => $this->store->contrast($state))->toThrow(InvalidSheet::class, 'still the captured one');
     });
 
     it('generates a light scheme for a dark main style', function () {
@@ -481,5 +502,45 @@ describe('ColorRemap', function () {
             ->and($out)->toContain('text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2)')
             ->and($out)->not->toContain('%23666')
             ->and($out)->not->toContain('%23303033');
+    });
+});
+
+describe('ContrastReport', function () {
+    it('gives the same regressions as the spike reference', function () {
+        $dir = dirname(__DIR__) . '/fixtures';
+        [$main, $alt] = [(string) file_get_contents("{$dir}/contrast-main.css"), (string) file_get_contents("{$dir}/contrast-alt.css")];
+        $expected = json_decode((string) file_get_contents("{$dir}/contrast.expected.json"), true);
+
+        expect(ContrastReport::report($main)['pairs'])->toHaveCount($expected['pairs']['main'])
+            ->and(ContrastReport::report($alt)['pairs'])->toHaveCount($expected['pairs']['alt'])
+            ->and(json_decode((string) json_encode(ContrastReport::regressions($main, $alt)), true))->toEqual($expected['regressions']);
+    });
+
+    it('skips states, print media, icons and colours it cannot know', function () {
+        $selectors = array_column(ContrastReport::report((string) file_get_contents(dirname(__DIR__) . '/fixtures/contrast-main.css'))['pairs'], 'selector');
+
+        expect($selectors)->not->toContain('a:hover')
+            ->and($selectors)->not->toContain('.uk-icon-link')
+            ->and($selectors)->not->toContain('.uk-hero')
+            ->and(implode("\n", $selectors))->not->toContain('--accent')
+            ->and($selectors)->toContain('.uk-section-primary:not(.uk-preserve-color) a')
+            ->and($selectors)->toContain(':where(.uk-tile-primary:not(.uk-preserve-color)) > *');
+    });
+
+    it('groups the regressions by colour pair, lowest ratio first', function () {
+        $dir = dirname(__DIR__) . '/fixtures';
+        $check = ContrastReport::check((string) file_get_contents("{$dir}/contrast-main.css"), (string) file_get_contents("{$dir}/contrast-alt.css"));
+        $pairs = array_map(fn(array $g) => $g['fg'] . '/' . $g['bg'], $check['groups']);
+
+        expect($pairs)->toBe(array_values(array_unique($pairs)))
+            ->and($check['total'])->toBe(count($pairs))
+            ->and(array_sum(array_column($check['groups'], 'count')))->toBe(11)
+            ->and($check['groups'][0])->toMatchArray(['fg' => '#eeeeee', 'bg' => '#dddddd', 'kind' => 'new']);
+    });
+
+    it('reports nothing when the alternate sheet keeps every contrast', function () {
+        $css = (string) file_get_contents(dirname(__DIR__) . '/fixtures/contrast-main.css');
+
+        expect(ContrastReport::check($css, $css)['total'])->toBe(0);
     });
 });

@@ -7,7 +7,8 @@
 //   - else the page background (`html`), unless the selector depends on an inverse context
 //     (`.uk-light`, `.uk-dark`, overlays) whose background is not in the sheet.
 // Surfaces that set a background but no text colour are paired with the base text colour.
-// Interaction states (:hover, :focus…), print media and generated content are skipped.
+// Interaction states (:hover, :focus…), print media and generated content are skipped, and so is
+// text whose own rule paints a background the sheet cannot tell (gradient, image, var()).
 //
 // Usage: node report.mjs <sheet.css> [--json]
 
@@ -73,6 +74,9 @@ function colourOf(value) {
   const c = parse(m[0]);
   return c && c.every((n) => Number.isFinite(n)) ? c : null;
 }
+
+/** The rule paints its own background with something that is not a plain colour (gradient, image, var()). */
+const unknownBg = (decls) => [decls.get('background'), decls.get('background-color'), decls.get('background-image')].some((v) => v && /gradient|url\(|var\(/i.test(v));
 
 const over = ([r, g, b, a], [R, G, B]) => [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a), 1];
 const hex = (c) => '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
@@ -152,6 +156,7 @@ export function report(css) {
   for (const r of all) {
     const fg = colourOf(r.decls.get('color'));
     const ownBg = colourOf(r.decls.get('background-color') ?? r.decls.get('background'));
+    if (unknownBg(r.decls)) continue;
     for (const s of r.selectors) {
       if (STATE.test(s) || SKIP.test(s)) continue;
       if (fg && ownBg && ownBg[3] > 0) {
@@ -178,10 +183,11 @@ export function report(css) {
   for (const r of plain) {
     const fg = colourOf(r.decls.get('color'));
     const bg = colourOf(r.decls.get('background-color') ?? r.decls.get('background'));
-    if (!fg || (bg && bg[3] > 0)) continue;
+    if (!fg || (bg && bg[3] > 0) || unknownBg(r.decls)) continue;
     for (const s of r.selectors) {
       if (STATE.test(s) || SKIP.test(s)) continue;
       const chain = compounds(s);
+      if (!chain.length) continue;
       const ctx = surfaceOf(chain);
       if (ctx) (scoped.get(ctx) ?? scoped.set(ctx, new Set()).get(ctx)).add(chain[0]);
       else if (!INVERSE.test(s) && !/^(?:html|body|\*)$/.test(chain[0])) roles.set(chain[0], fg);

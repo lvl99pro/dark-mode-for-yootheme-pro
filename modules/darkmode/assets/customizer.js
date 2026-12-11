@@ -10,6 +10,9 @@
  *
  * Generate = the opposite scheme computed on the server from the saved main style (route
  * `darkmode/generate`): no second style needed.
+ *
+ * Check contrast = read-only report (route `darkmode/contrast`) of the text colours the alternate
+ * scheme makes harder to read than the main style.
  */
 
 const registry = window.$fields;
@@ -51,6 +54,7 @@ if (!registry || !http) {
             error: '',
             justCaptured: false,
             justGenerated: false,
+            contrast: null,
         }),
         methods: {
             styleName(s) {
@@ -86,6 +90,7 @@ if (!registry || !http) {
                         .post()
                         .json();
                     this.captured = state;
+                    this.contrast = null;
                     this.justCaptured = true;
                 } catch (e) {
                     this.error = errorMessage(e);
@@ -102,12 +107,47 @@ if (!registry || !http) {
                     const { state } = await http('darkmode/generate').post().json();
                     this.captured = state;
                     this.mainScheme = state.base;
+                    this.contrast = null;
                     this.justGenerated = true;
                 } catch (e) {
                     this.error = errorMessage(e);
                 } finally {
                     this.busy = false;
                 }
+            },
+            async checkContrast() {
+                this.error = '';
+                this.busy = true;
+                try {
+                    this.contrast = await http('darkmode/contrast').post().json();
+                } catch (e) {
+                    this.contrast = null;
+                    this.error = errorMessage(e);
+                } finally {
+                    this.busy = false;
+                }
+            },
+            contrastReport(h) {
+                const { groups, total, alt } = this.contrast;
+                if (!total) {
+                    return h('p', { class: 'uk-text-success uk-margin-small', attrs: { 'data-darkmode-contrast': '', 'data-darkmode-contrast-total': '0' } }, this.$t(
+                        'No contrast regressions: every text colour is at least as readable in the %alt% scheme as in your main style.',
+                        { alt },
+                    ));
+                }
+                const rows = groups.map((g) => h('li', { class: 'uk-text-small', attrs: { 'data-darkmode-contrast-pair': `${g.fg}/${g.bg}` } }, [
+                    h('span', { style: { color: g.fg, background: g.bg, padding: '0 6px', border: '1px solid #ccc', marginRight: '6px' } }, 'Aa'),
+                    `${g.ratio.toFixed(2)}:1 `,
+                    h('span', { class: 'uk-text-muted' }, g.main === null ? this.$t('(not in main style)') : this.$t('(main %ratio%:1)', { ratio: g.main.toFixed(2) })),
+                    h('div', { class: 'uk-text-meta uk-text-truncate', attrs: { title: g.examples.join('\n') } }, g.examples[0]),
+                ]));
+                return h('div', { class: 'uk-margin-small', attrs: { 'data-darkmode-contrast': '', 'data-darkmode-contrast-total': String(total) } }, [
+                    h('p', { class: 'uk-text-warning uk-margin-xsmall' }, this.$t(
+                        '%total% colour pairs are harder to read in the %alt% scheme (lowest first). Full list on the Dark Mode admin page.',
+                        { total, alt },
+                    )),
+                    h('ul', { class: 'uk-list uk-list-collapse' }, rows),
+                ]);
             },
             radio(h, value, text) {
                 return h('label', { class: 'uk-margin-small-right' }, [
@@ -168,6 +208,19 @@ if (!registry || !http) {
                         )),
                     ]),
                 );
+            }
+
+            if (this.captured) {
+                children.push(h(
+                    'button',
+                    {
+                        class: 'uk-button uk-button-default uk-width-1-1 uk-margin-small-top',
+                        attrs: { type: 'button', disabled: this.busy, 'data-darkmode-contrast-run': '' },
+                        on: { click: () => this.checkContrast() },
+                    },
+                    this.$t('Check contrast'),
+                ));
+                if (this.contrast) children.push(this.contrastReport(h));
             }
 
             if (this.justGenerated) {

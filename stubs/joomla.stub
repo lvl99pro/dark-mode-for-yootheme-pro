@@ -58,6 +58,22 @@ namespace Joomla\CMS\Uri {
     {
         public static function root(bool $pathonly = false): string {}
         public static function base(bool $pathonly = false): string {}
+        /** @param string $uri */
+        public static function getInstance($uri = 'SERVER'): Uri {}
+        /**
+         * @param string $name
+         * @param mixed $default
+         */
+        public function getVar($name, $default = null): mixed {}
+        /**
+         * @param string $name
+         * @param mixed $value
+         */
+        public function setVar($name, $value): void {}
+        /** @param string $anchor */
+        public function setFragment($anchor): void {}
+        /** @param list<string> $parts */
+        public function toString($parts = ['scheme', 'user', 'pass', 'host', 'port', 'path', 'query', 'fragment']): string {}
     }
 }
 
