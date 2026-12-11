@@ -98,3 +98,76 @@ test('inert without the two links', () => {
   assert.equal(r.window.darkmode, undefined);
   assert.equal(r.attrs['data-color-scheme'], undefined);
 });
+
+// Dark images: a tiny element double with attributes, and a root that can query them.
+function imgEl(attrs) {
+  const a = { ...attrs };
+  return {
+    nodeType: 1,
+    a,
+    getAttribute: (k) => (k in a ? a[k] : null),
+    setAttribute: (k, v) => { a[k] = String(v); },
+    hasAttribute: (k) => k in a,
+    removeAttribute: (k) => { delete a[k]; },
+    matches: () => 'data-darkmode-src' in a || 'data-darkmode-srcset' in a,
+  };
+}
+
+function runImages({ osDark, stored = null, nodes }) {
+  const attrs = {};
+  const store = new Map(stored ? [['darkmode', stored]] : []);
+  const link = (scheme) => ({ media: '', getAttribute: (n) => (n === 'data-mode' ? null : scheme) });
+  const els = { 'darkmode-base': link('light'), 'darkmode-alt': link('dark') };
+  let observer;
+  const root = {
+    style: {},
+    setAttribute: (k, v) => { attrs[k] = v; },
+    getAttribute: (k) => attrs[k],
+    querySelectorAll: () => nodes.filter((n) => n.matches()),
+  };
+  const document = { documentElement: root, getElementById: (id) => els[id], dispatchEvent: () => {} };
+  class MutationObserver { constructor(fn) { observer = fn; } observe() {} }
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const window = { localStorage, matchMedia: () => ({ matches: osDark, addEventListener() {} }), MutationObserver };
+  window.window = window;
+  vm.runInNewContext(source, { window, document, CustomEvent: class { constructor(t, i) { this.detail = i.detail; } } });
+  return { window, add: (node) => observer([{ addedNodes: [node] }]) };
+}
+
+test('dark images: nodes parsed after the head script are swapped while dark', () => {
+  const r = runImages({ osDark: true, nodes: [] });
+  const img = imgEl({ src: '/a.jpg', 'data-darkmode-src': '/a-dark.jpg' });
+  const source = imgEl({ srcset: '/a.webp 768w', 'data-darkmode-srcset': '' });
+  r.add(img);
+  r.add(source);
+  assert.equal(img.a.src, '/a-dark.jpg');
+  assert.equal(img.a['data-darkmode-light-src'], '/a.jpg');
+  assert.equal(source.a.srcset, '', 'empty dark srcset makes the browser skip the light <source>');
+});
+
+test('dark images: light scheme leaves parsed nodes alone, switching swaps both ways', () => {
+  const img = imgEl({ src: '/a.jpg', srcset: '/a.jpg 768w', 'data-darkmode-src': '/a-dark.jpg', 'data-darkmode-srcset': '/a-dark.jpg 768w' });
+  const plain = imgEl({ src: '/p.jpg' });
+  const r = runImages({ osDark: false, nodes: [img, plain] });
+  r.add(img);
+  assert.equal(img.a.src, '/a.jpg');
+
+  r.window.darkmode.set('dark');
+  assert.equal(img.a.src, '/a-dark.jpg');
+  assert.equal(img.a.srcset, '/a-dark.jpg 768w');
+  assert.equal(plain.a.src, '/p.jpg');
+
+  r.window.darkmode.set('light');
+  assert.equal(img.a.src, '/a.jpg');
+  assert.equal(img.a.srcset, '/a.jpg 768w');
+  assert.equal('data-darkmode-light-src' in img.a, false);
+});
+
+test('dark images: a light <img> without srcset gets it removed again on the way back', () => {
+  const img = imgEl({ src: '/a.svg', 'data-darkmode-src': '/a-dark.jpg', 'data-darkmode-srcset': '/a-dark.jpg 768w' });
+  const r = runImages({ osDark: true, nodes: [img] });
+  assert.equal(img.a.srcset, '/a-dark.jpg 768w');
+  r.window.darkmode.set('light');
+  assert.equal('srcset' in img.a, false);
+  assert.equal(img.a.src, '/a.svg');
+});

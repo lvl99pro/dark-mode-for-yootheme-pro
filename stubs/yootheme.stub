@@ -13,6 +13,22 @@ class Config
 class Builder
 {
     public function addTypePath(string $path): static {}
+
+    public function addTransform(string $context, callable $transform, ?int $offset = null): static {}
+}
+
+class View
+{
+    /** @param callable(string, array<string, mixed>, callable): mixed $loader */
+    public function addLoader(callable $loader, ?string $filter = null): static {}
+}
+
+abstract class Event
+{
+    /**
+     * `name|middleware`: listeners get (...$arguments, $next); `name|filter`: the first argument, filtered.
+     */
+    public static function emit(string $event, mixed ...$arguments): mixed {}
 }
 
 class Path
@@ -88,4 +104,25 @@ class StyleFontLoader
     public function parse(string $source): array {}
 
     public function css(string $url, string $basePath): ?string {}
+}
+
+namespace YOOtheme\Html;
+
+interface HtmlElement
+{
+    /** @return mixed */
+    public function attr(string $name, string ...$names);
+
+    /** @return static */
+    public function withAttr(string $name, mixed $value = null);
+
+    /** @return list<HtmlElement|string|float|int|null> */
+    public function children(): array;
+
+    /** @return static */
+    public function withChildren(mixed $children);
+
+    public function open(): string;
+
+    public function render(): string;
 }

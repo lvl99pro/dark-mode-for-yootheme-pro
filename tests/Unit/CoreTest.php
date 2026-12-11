@@ -372,13 +372,16 @@ describe('HeadTags', function () {
             ->and($css)->toContain('html:not([data-color-scheme]) .uk-logo-inverse { display: block; }');
     });
 
-    it('strips only the leading doc comment from the script', function () {
+    it('strips comments and indentation from the inline script', function () {
         $src = file_get_contents(__DIR__ . '/../../modules/darkmode/assets/head.js');
         $js = HeadTags::script((string) $src);
 
+        // Printed inline on every page (it must run before first paint): keep it small.
         expect($js)->toStartWith('(function () {')
             ->and($js)->not->toContain('Dark Mode for YOOtheme Pro')
-            ->and(strlen($js))->toBeLessThan(2048);
+            ->and($js)->not->toContain('/*')
+            ->and($js)->not->toContain("\n ")
+            ->and(strlen($js))->toBeLessThan(3072);
     });
 });
 
