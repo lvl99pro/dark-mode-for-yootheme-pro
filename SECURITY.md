@@ -18,7 +18,7 @@ unless you ask otherwise.
   - WordPress: they require the `edit_theme_options` capability and a nonce;
   - Joomla: they run only in the administrator, through `com_ajax`, and require `core.admin` plus
     Joomla's form token. The template style id must belong to a YOOtheme Pro site style;
-  - the handler only writes fixed file names (`theme.{id}.alt[.rtl].css`) into
+  - the handler only writes fixed file names (`theme.{id}.alt[.diff][.rtl].css`) into
     `wp-content/uploads/darkmode/` (Joomla: `images/darkmode/`), so no request input reaches a path.
 - **Captured sheets:** before a sheet is served, the plugin checks that:
   - it starts with YOOtheme's compiled-sheet header;
