@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-color-scheme="__SCHEME__">
+<head>
+<meta charset="utf-8">
+<title>Dark mode diff fixture</title>
+<link rel="stylesheet" href="__BASE_CSS__">
+<!--DIFF-->
+<style>body{margin:0} .fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}</style>
+</head>
+<body>
+<div class="tm-page">
+  <div class="uk-navbar-container"><div class="uk-container"><nav class="uk-navbar" uk-navbar>
+    <div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="#">Logo</a>
+      <ul class="uk-navbar-nav"><li class="uk-active"><a href="#">Active</a></li><li><a href="#">Item</a></li><li><a href="#">Item</a></li></ul></div>
+  </nav></div></div>
+
+  <div class="uk-section uk-section-default"><div class="uk-container">
+    <h1 class="uk-heading-medium">Default section heading</h1>
+    <p class="uk-text-lead">Lead text in a default section.</p>
+    <p>Body text with <a href="#">a link</a>, <strong>strong</strong> and <code>code</code>. <span class="uk-text-muted">Muted text.</span> <span class="uk-text-meta">Meta text.</span></p>
+    <p><button class="uk-button uk-button-default">Default</button> <button class="uk-button uk-button-primary">Primary</button> <button class="uk-button uk-button-secondary">Secondary</button> <button class="uk-button uk-button-text">Text</button> <button class="uk-button uk-button-danger">Danger</button></p>
+    <div class="fx-grid">
+      <div class="uk-card uk-card-default uk-card-body"><h3 class="uk-card-title">Card default</h3><p>Card text <a href="#">link</a>.</p></div>
+      <div class="uk-card uk-card-primary uk-card-body"><h3 class="uk-card-title">Card primary</h3><p>Card text <a href="#">link</a>.</p></div>
+      <div class="uk-card uk-card-secondary uk-card-body"><h3 class="uk-card-title">Card secondary</h3><p>Card text <a href="#">link</a>.</p></div>
+    </div>
+  </div></div>
+
+  <div class="uk-section uk-section-muted"><div class="uk-container">
+    <h2>Muted section</h2>
+    <form class="uk-form-stacked"><div class="fx-grid">
+      <div><label class="uk-form-label">Input</label><input class="uk-input" placeholder="Placeholder"></div>
+      <div><label class="uk-form-label">Select</label><select class="uk-select"><option>Option</option></select></div>
+      <div><label class="uk-form-label">Check</label><label><input class="uk-checkbox" type="checkbox" checked> Checked</label></div>
+    </div></form>
+    <div class="uk-alert-primary" uk-alert><p>Alert primary.</p></div>
+    <table class="uk-table uk-table-striped uk-table-divider"><thead><tr><th>Head</th><th>Head</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr><tr><td>Cell</td><td>Cell</td></tr></tbody></table>
+    <ul class="uk-subnav uk-subnav-pill"><li class="uk-active"><a href="#">Active</a></li><li><a href="#">Item</a></li></ul>
+    <ul class="uk-tab"><li class="uk-active"><a href="#">Tab</a></li><li><a href="#">Tab</a></li></ul>
+  </div></div>
+
+  <div class="uk-section uk-section-primary"><div class="uk-container">
+    <h2>Primary section (inverse)</h2><p>Text with <a href="#">a link</a>.</p>
+    <p><button class="uk-button uk-button-default">Default</button> <button class="uk-button uk-button-primary">Primary</button></p>
+  </div></div>
+
+  <div class="uk-section uk-section-secondary"><div class="uk-container">
+    <h2>Secondary section (inverse)</h2><p>Text with <a href="#">a link</a>.</p>
+    <div class="uk-card uk-card-default uk-card-body uk-width-1-3"><p>Card in inverse section.</p></div>
+  </div></div>
+
+  <div class="uk-section uk-section-default"><div class="uk-container">
+    <ul class="uk-nav uk-nav-default uk-width-1-4"><li class="uk-nav-header">Header</li><li class="uk-active"><a href="#">Active</a></li><li><a href="#">Item</a></li></ul>
+    <hr><blockquote><p>Blockquote text.</p><footer>Author</footer></blockquote>
+    <p><span class="uk-label">Label</span> <span class="uk-badge">1</span></p>
+  </div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+/* Dark Mode for YOOtheme Pro — the dark scheme shows YOOtheme's native inverse logo
+ * (logo.image_inverse / logo.image_mobile_inverse), mirroring UIkit's own .uk-light rules.
+ * The media-query copy covers "auto" before head.js runs and visitors without JavaScript. */
+html[data-color-scheme="dark"] .uk-logo:has(.uk-logo-inverse) > :not(picture:has(.uk-logo-inverse)):not(.uk-logo-inverse) { display: none; }
+html[data-color-scheme="dark"] .uk-logo-inverse { display: block; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-scheme]) .uk-logo:has(.uk-logo-inverse) > :not(picture:has(.uk-logo-inverse)):not(.uk-logo-inverse) { display: none; }
+  html:not([data-color-scheme]) .uk-logo-inverse { display: block; }
+}

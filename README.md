@@ -1,0 +1,83 @@
+# Dark Mode for YOOtheme Pro
+
+Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
+YOOtheme customizer**. It does not invert colours automatically.
+
+- **Status:** M0 + M1 on WordPress and Joomla (M3), 0.3.0-dev. Not released.
+- **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
+- **Feasibility spike:** [`spike/README.md`](spike/README.md)
+- **Licence:** GPL-2.0-or-later. YOOtheme Pro is not included; see `NOTICE`.
+
+## How it works
+
+1. In the customizer, pick or design the alternate style (for example a dark style) and save it.
+2. In *Appearance → Dark Mode*, click **Capture current style**. The plugin copies the stylesheet
+   YOOtheme compiled to `wp-content/uploads/darkmode/theme.{id}.alt.css`. It is a copy, not a
+   compile, so the server needs no Node and no Less.
+3. Switch the customizer back to your main style and save it.
+
+The plugin then outputs both stylesheets in the page `<head>`:
+- Each stylesheet has a `media="(prefers-color-scheme: …)"` attribute, so "auto" follows the visitor's
+  OS setting even without JavaScript.
+- A small inline script (1.8 KB, 0.75 KB gzip) placed right after the two links applies the visitor's saved choice
+  before the page body is parsed, so there is no flash.
+- The choice is stored in `localStorage['darkmode']` (`light`, `dark`, or absent for auto).
+- The HTML is the same for every visitor, so the plugin works with page caches and static export.
+
+**Main style dark?** Choose "Your main style is: dark" when capturing. The captured style then
+becomes the *light* mode.
+
+**JavaScript API:**
+- `window.darkmode.set('light'|'dark'|'auto')`, `window.darkmode.get()` and `window.darkmode.scheme()`;
+- a `darkmode:change` event on `document`, with `detail: {pref, scheme}`;
+- `html[data-color-scheme]` and `html[data-color-scheme-pref]` attributes for your own CSS.
+
+**Toggle element** ("Color Scheme Toggle", builder group *Basic*):
+- **Icon button**, which cycles light → dark → auto;
+- **three buttons** (`role="radiogroup"`), which support the arrow keys.
+
+The labels are editable, which is how you translate them. The toggle is hidden on the site until an
+alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on
+pages that contain a toggle.
+
+**Logo:** with a light base, the dark scheme shows YOOtheme's native *inverse logo*, when one is set.
+
+**Joomla:**
+- Install `darkmode-joomla-<version>.zip` and enable *System - Dark Mode for YOOtheme Pro*. Order it
+  after *System - YOOtheme*.
+- The plugin options page lists every YOOtheme Pro template style (Joomla can have several), each
+  with its own Capture and Remove buttons.
+- Captured sheets go to `images/darkmode/`. The state is kept in the plugin's own `custom_data`, so
+  saving the options form never erases it.
+
+**Not yet:** the lightweight diff mode (M2). A toggle as a menu item is planned for v2.
+
+## Develop
+
+```bash
+composer install            # dev tools from composer.lock (pint, phpstan, pest)
+composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
+bin/build.sh all 0.3.0-dev  # -> dist/darkmode-{wordpress,joomla}-0.3.0-dev.zip
+tests/e2e/run.sh [wordpress|joomla|all]   # browser checks against the sandbox, see tests/e2e/README.md
+```
+
+Before pushing, also run:
+
+```bash
+opengrep scan --config p/php --config p/javascript --config p/secrets \
+  --exclude vendor --exclude dist --exclude spike modules tests bin build
+```
+
+`gitleaks` runs as a pre-commit hook, configured in `.pre-commit-config.yaml`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
+| `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
+| `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
+| `build/wordpress/darkmode.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
+| `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
+| `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
+| `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |

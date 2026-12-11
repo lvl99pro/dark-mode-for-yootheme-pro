@@ -1,0 +1,145 @@
+<?php
+// Signatures of the Joomla 5/6 API this plugin calls (subset; avoids a Joomla dependency).
+
+namespace {
+    const JPATH_SITE = '';
+    const JPATH_ROOT = '';
+}
+
+namespace Joomla\Database {
+    interface QueryInterface
+    {
+        /** @param string|array<int, string> $columns */
+        public function select(string|array $columns): static;
+        public function from(string $table): static;
+        /** @param string|array<int, string> $conditions */
+        public function where(string|array $conditions): static;
+        public function order(string $columns): static;
+        public function update(string $table): static;
+        public function set(string $condition): static;
+    }
+
+    interface DatabaseInterface
+    {
+        public function getQuery(bool $new = false): QueryInterface;
+        public function setQuery(QueryInterface|string $query): static;
+        public function loadResult(): mixed;
+        /** @return array<int, \stdClass> */
+        public function loadObjectList(): array;
+        public function execute(): bool;
+        /** @param string|array<int, string> $name */
+        public function quoteName(string|array $name): string;
+        public function quote(string $text): string;
+    }
+}
+
+namespace Joomla\DI {
+    class Container
+    {
+        /**
+         * @template T of object
+         * @param class-string<T> $id
+         * @return T
+         */
+        public function get(string $id): object {}
+    }
+}
+
+namespace Joomla\CMS {
+    class Factory
+    {
+        public static function getContainer(): \Joomla\DI\Container {}
+    }
+}
+
+namespace Joomla\CMS\Uri {
+    class Uri
+    {
+        public static function root(bool $pathonly = false): string {}
+        public static function base(bool $pathonly = false): string {}
+    }
+}
+
+namespace Joomla\CMS\Log {
+    class Log
+    {
+        public const ERROR = 8;
+        public const WARNING = 16;
+        public const INFO = 64;
+        /** @param string|array<int, string> $categories */
+        public static function add(string $entry, int $priority = self::INFO, string|array $categories = []): void {}
+    }
+}
+
+namespace Joomla\CMS\Form {
+    abstract class FormField
+    {
+        /** @var string */
+        protected $type;
+        abstract protected function getInput(): string;
+        protected function getLabel(): string {}
+    }
+}
+
+namespace Joomla\CMS\Session {
+    class Session
+    {
+        public static function checkToken(string $method = 'post'): bool {}
+    }
+}
+
+namespace Joomla\CMS\User {
+    class User
+    {
+        public function authorise(string $action, ?string $assetname = null): bool {}
+    }
+}
+
+namespace Joomla\Input {
+    class Input
+    {
+        public Input $post;
+        public Input $get;
+        public function getString(string $name, string $default = ''): string {}
+        public function getInt(string $name, int $default = 0): int {}
+        public function get(string $name, mixed $default = null, string $filter = 'cmd'): mixed {}
+    }
+}
+
+namespace Joomla\CMS\Application {
+    class CMSApplication
+    {
+        public function isClient(string $identifier): bool {}
+        public function getIdentity(): ?\Joomla\CMS\User\User {}
+        public function getInput(): \Joomla\Input\Input {}
+        public function enqueueMessage(string $msg, string $type = 'message'): void {}
+        public function redirect(string $url, int $status = 303): never {}
+    }
+}
+
+namespace Joomla\CMS\Event\Plugin {
+    class AjaxEvent {}
+}
+
+namespace Joomla\Event {
+    interface SubscriberInterface
+    {
+        /** @return array<string, string> */
+        public static function getSubscribedEvents(): array;
+    }
+}
+
+namespace Joomla\CMS\Plugin {
+    abstract class CMSPlugin
+    {
+        public function getApplication(): \Joomla\CMS\Application\CMSApplication {}
+    }
+}
+
+namespace YOOtheme {
+    class Application
+    {
+        public static function getInstance(): static {}
+        public function load(string $path): void {}
+    }
+}

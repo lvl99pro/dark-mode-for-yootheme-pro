@@ -1,0 +1,19 @@
+parameters:
+    level: 8
+    paths:
+        - modules/darkmode/src
+        - modules/darkmode/bootstrap.php
+        - modules/darkmode/elements/darkmode_toggle/element.php
+        - modules/darkmode-wordpress/src
+        - modules/darkmode-wordpress/bootstrap.php
+        - modules/darkmode-joomla/src
+        - modules/darkmode-joomla/bootstrap.php
+        - build/joomla/src
+    stubFiles:
+        - stubs/yootheme.stub
+        - stubs/wordpress.stub
+        - stubs/joomla.stub
+    scanFiles:
+        - stubs/yootheme.stub
+        - stubs/wordpress.stub
+        - stubs/joomla.stub

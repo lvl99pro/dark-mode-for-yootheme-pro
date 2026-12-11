@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>System - Dark Mode for YOOtheme Pro</name>
+    <version>{{VERSION}}</version>
+    <description>Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.</description>
+    <creationDate>{{DATE}}</creationDate>
+    <license>GPL-2.0-or-later</license>
+    <namespace path="src">Joomla\Plugin\System\DarkMode</namespace>
+    <files>
+        <folder plugin="darkmode">services</folder>
+        <folder>src</folder>
+        <folder>modules</folder>
+        <folder>vendor</folder>
+    </files>
+    <config>
+        <fields name="params" addfieldprefix="DarkMode\Joomla\Field">
+            <fieldset name="basic">
+                <field name="styles" type="Styles" label="Template styles" />
+            </fieldset>
+        </fields>
+    </config>
+</extension>

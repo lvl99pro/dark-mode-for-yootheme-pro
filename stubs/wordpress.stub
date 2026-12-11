@@ -1,0 +1,34 @@
+<?php
+// Signatures of the WordPress functions this plugin calls (subset; avoids a stubs dependency).
+
+/** @return array{path: string, url: string, subdir: string, basedir: string, baseurl: string, error: string|false} */
+function wp_upload_dir(?string $time = null, bool $create_dir = true, bool $refresh_cache = false): array {}
+function set_url_scheme(string $url, ?string $scheme = null): string {}
+function get_option(string $option, mixed $default_value = false): mixed {}
+function update_option(string $option, mixed $value, ?bool $autoload = null): bool {}
+function delete_option(string $option): bool {}
+function get_transient(string $transient): mixed {}
+function set_transient(string $transient, mixed $value, int $expiration = 0): bool {}
+function delete_transient(string $transient): bool {}
+/** @param callable|'' $callback */
+function add_theme_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', ?int $position = null): string|false {}
+function current_user_can(string $capability, mixed ...$args): bool {}
+function check_admin_referer(int|string $action = -1, string $query_arg = '_wpnonce'): int|false {}
+/** @param int|array<string, mixed> $args */
+function wp_die(string $message = '', string|int $title = '', int|array $args = []): never {}
+function wp_safe_redirect(string $location, int $status = 302, string $x_redirect_by = 'WordPress'): bool {}
+/** @param array<string, string> $args */
+function add_query_arg(array $args, string $url): string {}
+function admin_url(string $path = '', string $scheme = 'admin'): string {}
+function get_current_user_id(): int {}
+function sanitize_key(string $key): string {}
+/** @return string */
+function wp_unslash(mixed $value): mixed {}
+function wp_nonce_field(int|string $action = -1, string $name = '_wpnonce', bool $referer = true, bool $display = true): string {}
+function submit_button(?string $text = null, string $type = 'primary', string $name = 'submit', bool $wrap = true, mixed $other_attributes = null): void {}
+function selected(mixed $selected, mixed $current = true, bool $display = true): string {}
+function __(string $text, string $domain = 'default'): string {}
+function esc_html__(string $text, string $domain = 'default'): string {}
+function esc_html(string $text): string {}
+function esc_attr(string $text): string {}
+function esc_url(string $url): string {}

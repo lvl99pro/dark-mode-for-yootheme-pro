@@ -1,0 +1,15 @@
+/* Dark Mode for YOOtheme Pro — toggle element. Colours come from UIkit classes of the active style. */
+.darkmode-toggle[hidden] { display: none !important; }
+.darkmode-toggle svg { display: block; flex: none; }
+
+/* Icon button: show the icon of the current preference (auto until head.js sets it). */
+.darkmode-toggle__icon { display: none; }
+html:not([data-color-scheme-pref]) .darkmode-toggle__icon--auto,
+html[data-color-scheme-pref="auto"] .darkmode-toggle__icon--auto,
+html[data-color-scheme-pref="light"] .darkmode-toggle__icon--light,
+html[data-color-scheme-pref="dark"] .darkmode-toggle__icon--dark { display: block; }
+
+/* Three buttons */
+.darkmode-toggle__option { display: inline-flex; align-items: center; gap: 6px; }
+.darkmode-toggle__button:focus-visible,
+.darkmode-toggle__option:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

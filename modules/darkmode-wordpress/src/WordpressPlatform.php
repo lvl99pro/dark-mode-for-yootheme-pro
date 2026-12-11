@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DarkMode\Wordpress;
+
+use DarkMode\Platform;
+use DarkMode\SheetStore;
+use DarkMode\State;
+use YOOtheme\Path;
+
+/**
+ * Captured sheets live in wp-content/uploads/darkmode/ (they survive theme updates);
+ * the state is the autoloaded option `darkmode`. WordPress has one YOOtheme theme id, so the
+ * option holds a single state; a state for another id is treated as absent.
+ */
+final class WordpressPlatform implements Platform
+{
+    public const OPTION = 'darkmode';
+
+    private ?SheetStore $store = null;
+
+    public function store(): SheetStore
+    {
+        if ($this->store === null) {
+            // Second argument false: do not create the year/month upload folder as a side effect.
+            $uploads = wp_upload_dir(null, false);
+            $this->store = new SheetStore(
+                Path::get('~theme/css'),
+                $uploads['basedir'] . '/darkmode',
+                set_url_scheme($uploads['baseurl'] . '/darkmode'),
+            );
+        }
+
+        return $this->store;
+    }
+
+    public function state(int $themeId): ?State
+    {
+        $state = State::fromArray(get_option(self::OPTION));
+
+        return $state?->themeId === $themeId ? $state : null;
+    }
+
+    public function saveState(State $state): void
+    {
+        update_option(self::OPTION, $state->toArray(), true);
+    }
+
+    public function clearState(int $themeId): void
+    {
+        delete_option(self::OPTION);
+    }
+}
