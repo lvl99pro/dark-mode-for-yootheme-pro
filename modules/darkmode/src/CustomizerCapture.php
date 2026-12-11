@@ -129,6 +129,32 @@ final class CustomizerCapture
         return $response->withJson(['state' => self::summary($state)]);
     }
 
+    /** POST darkmode/contrast: read-only contrast check of the current alternate scheme. */
+    public static function contrast(Response $response, Config $config, Platform $platform): Response
+    {
+        if (!$platform->canCapture()) {
+            return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
+        }
+
+        $themeId = (int) $config->get('theme.id');
+        $state = $platform->state($themeId);
+        if ($state === null || !$platform->store()->has($state)) {
+            return $response->withStatus(400)->withJson(['message' => 'Capture or generate an alternate scheme first.']);
+        }
+
+        try {
+            $check = $platform->store()->contrast($state, 10);
+        } catch (InvalidSheet $e) {
+            $platform->log('WARN', 'contrast_rejected', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
+
+            return $response->withStatus(400)->withJson(['message' => $e->getMessage()]);
+        }
+
+        $platform->log('INFO', 'contrast_checked', ['source' => 'customizer', 'theme_id' => $themeId, 'pairs' => $check['total']]);
+
+        return $response->withJson($check + ['alt' => $state->alt()->value]);
+    }
+
     /** @return array{style: string, capturedAt: string, base: string, lightweight: bool, rtl: bool, generated: bool} */
     private static function summary(State $state): array
     {

@@ -1,0 +1,31 @@
+/* Synthetic sheet for the ContrastReport parity test (not YOOtheme code): an alternate (dark) style
+   with deliberate regressions (muted text, a light card in the dark scheme, primary links). */
+html { background: #121212; color: #c8c8c8; }
+a, .uk-link { color: #4ea1f5; }
+a:hover { color: #7ab8f7; }
+h1, .uk-h1 { color: #eee; }
+.uk-text-muted { color: #444 !important; }
+.uk-text-meta { color: #8a8a8a; }
+.uk-section-muted { background: #1c1c1c; }
+.uk-section-primary { background: #3d6fa3; }
+.uk-section-primary:not(.uk-preserve-color), .uk-light { color: rgba(255, 255, 255, 0.7); }
+.uk-section-primary:not(.uk-preserve-color) a, .uk-light a { color: #6fa8e0; }
+.uk-card-default { background: #1e1e1e; color: #c8c8c8; }
+.uk-card-secondary { background: #ddd; }
+.uk-card-secondary.uk-card-body .uk-text-muted { color: rgba(255, 255, 255, 0.5); }
+:where(.uk-tile-primary:not(.uk-preserve-color)) > * { color: #fff; }
+.uk-tile-primary { background-color: #3d6fa3; }
+.uk-button-primary { background-color: #4ea1f5; color: #fff; }
+.uk-button-default { background-color: transparent; color: #eee; }
+.uk-label { background: #4ea1f5; color: #fff; }
+.uk-overlay-primary { background: rgba(34, 34, 34, 0.8); }
+.uk-overlay-primary .uk-h3 { color: #fff; }
+.uk-table-striped > tr:nth-of-type(odd) { background: #5a5a5a; }
+.uk-table th { color: #999; }
+.uk-icon-link { color: #333; }
+.uk-dropdown { background: var(--dropdown-bg); color: #c8c8c8; }
+.uk-hero { background: linear-gradient(#111, #222); color: #eee; }
+:root { --accent: #4ea1f5; }
+@media print { a { color: #000; } }
+@media (min-width: 640px) { .uk-heading-large { color: #eee; } }
+@font-face { font-family: X; src: url(x.woff2); }

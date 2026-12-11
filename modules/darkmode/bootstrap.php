@@ -11,6 +11,7 @@ return [
     'routes' => [
         ['post', '/darkmode/capture', [CustomizerCapture::class, 'capture']],
         ['post', '/darkmode/generate', [CustomizerCapture::class, 'generate']],
+        ['post', '/darkmode/contrast', [CustomizerCapture::class, 'contrast']],
     ],
 
     'events' => [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DarkMode\Wordpress;
 
+use DarkMode\ContrastView;
 use DarkMode\InvalidSheet;
 use DarkMode\Platform;
 use DarkMode\Scheme;
@@ -179,6 +180,9 @@ final class SettingsPage
             }
 
             $this->renderLightweight($state, $post, $baseHash !== null && !$state->isSameAsBase($baseHash));
+            if ($baseHash !== null && !$state->isSameAsBase($baseHash)) {
+                $this->renderContrast($state);
+            }
         }
 
         echo '<h2>' . esc_html__('Automatic', 'darkmode') . '</h2><p>'
@@ -222,6 +226,29 @@ final class SettingsPage
         }
 
         echo '</div>';
+    }
+
+    /** Contrast check, on demand (?contrast=1): a read-only report, no state change. */
+    private function renderContrast(State $state): void
+    {
+        echo '<h2 id="darkmode-contrast">' . esc_html__('Contrast check', 'darkmode') . '</h2><p>'
+            . esc_html__('Lists the text colours that are harder to read in the alternate scheme than in your main style.', 'darkmode') . '</p>';
+
+        if (($_GET['contrast'] ?? '') !== '1') {
+            echo '<p><a class="button" data-darkmode-contrast-run href="' . esc_url(admin_url('themes.php?page=darkmode&contrast=1#darkmode-contrast')) . '">'
+                . esc_html__('Check contrast', 'darkmode') . '</a></p>';
+
+            return;
+        }
+
+        try {
+            $check = $this->platform->store()->contrast($state);
+            $this->log('INFO', 'contrast_checked', ['theme_id' => $state->themeId, 'pairs' => $check['total']]);
+            echo ContrastView::html($check, $state->alt(), 'widefat striped');
+        } catch (InvalidSheet $e) {
+            $this->log('WARN', 'contrast_rejected', ['theme_id' => $state->themeId, 'reason' => $e->getMessage()]);
+            $this->notice('error', $e->getMessage());
+        }
     }
 
     private function renderLightweight(State $state, string $post, bool $switchedBack): void

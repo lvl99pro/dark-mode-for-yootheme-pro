@@ -3,6 +3,7 @@
 // Joomla e2e fixtures, run inside the Joomla container: php joomla-fixtures.php <mode>
 //   reset     - remove captured files and state; (re)create the toggle test article
 //   synthetic - reset, then write a small synthetic alternate sheet and its state
+//   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
 //               compiled sheet) and capture the synthetic sheet for that second style only
 //   cleanup   - remove files, state and the test article; check the plugin row in
@@ -69,9 +70,9 @@ if ($mode !== 'cleanup') {
 }
 
 // Captures the synthetic sheet for one style: file plus state in the plugin row.
-$synthetic = static function (int $id) use ($db, $p, $root): void {
+$synthetic = static function (int $id, string $extra = '') use ($db, $p, $root): void {
     $css = "/* YOOtheme Pro v0.0.0 compiled on 2026-12-10T00:00:00+00:00 (darkmode e2e fixture) */\n"
-        . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n";
+        . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n" . $extra;
     @mkdir("{$root}/images/darkmode", 0o755, true);
     file_put_contents("{$root}/images/darkmode/theme.{$id}.alt.css", $css);
     // The fixture runs as root; the plugin (www-data) must be able to write next to these files.
@@ -90,6 +91,10 @@ $synthetic = static function (int $id) use ($db, $p, $root): void {
 
 if ($mode === 'synthetic') {
     $synthetic($themeId);
+}
+
+if ($mode === 'lowcontrast') {
+    $synthetic($themeId, ".uk-text-emphasis{color:#151515}\n.uk-text-muted{color:#202020!important}\n");
 }
 
 $secondId = null;

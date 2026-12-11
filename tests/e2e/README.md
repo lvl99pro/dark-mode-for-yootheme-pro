@@ -14,7 +14,7 @@ the shared sandbox is left clean.
 npm ci
 
 # 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.6.1
+bin/build.sh all 0.7.0
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
 docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
 docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
@@ -102,8 +102,16 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - in the customizer, *Settings → Dark Mode → Generate again* succeeds and shows the generated
      status; the sheet has about the main sheet's size and no relative `url()`;
    - the route, replayed without the customizer's CSRF token, is refused.
+9. `fixtures lowcontrast` (the synthetic sheet plus `.uk-text-emphasis` and `.uk-text-muted` near
+   black on its near-black page), then `contrast.e2e.js` (6 checks):
+   - the admin page offers "Check contrast" and computes nothing until asked;
+   - the report lists both pairs (`#151515` and `#202020` on `#101214`), with their selectors and
+     the main style's ratio;
+   - *Settings → Dark Mode → Check contrast* in the customizer gives the same total and pairs;
+   - the check changes nothing (the alternate sheet is byte-identical);
+   - the route, replayed without the customizer's CSRF token, is refused.
 
-### Joomla (89 checks)
+### Joomla (95 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -127,8 +135,9 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - lightweight mode for one style builds its diff against that style's own base sheet;
   - capturing or removing for one style leaves the other one's state and files untouched.
   `cleanup` deletes the second style, its sheets and its captured files.
-- `customizer.e2e.js` (9 checks) and `generate.e2e.js` (11 checks): the same files as on WordPress,
-  on the default template style.
+- `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks) and `contrast.e2e.js` (6 checks):
+  the same files as on WordPress, on the default template style (the contrast report is shown under
+  the styles table).
 
 ## Gaps
 
@@ -139,6 +148,9 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture, generate and the lightweight diff).
+- **Contrast check precision:** the e2e checks two known pairs on a synthetic sheet. Recall against
+  axe on real styles was measured in `../../spike/` (every axe regression found); whether each
+  reported pair appears on a real page is not checked.
 - **Generated colours:** the e2e checks the page background and body text only. The colour remap
   is checked by unit tests (byte-identical to the spike's JavaScript reference, contrast kept) and
   was measured with axe on three real styles in `../../spike/`.

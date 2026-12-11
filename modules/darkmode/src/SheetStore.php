@@ -167,6 +167,24 @@ final class SheetStore
         );
     }
 
+    /**
+     * Contrast check: the colour pairs the alternate sheet makes worse than the main one.
+     *
+     * @return array{groups: list<array{fg: string, bg: string, ratio: float, main: float|null, min: float, kind: string, count: int, examples: list<string>}>, total: int}
+     *
+     * @throws InvalidSheet when a sheet is missing, or the main style on disk is still the captured one
+     */
+    public function contrast(State $state, int $limit = 20): array
+    {
+        $main = $this->read($this->basePath($state->themeId));
+        $alt = $this->read($this->altPath($state->themeId));
+        if ($main === $alt || $state->isSameAsBase(hash('sha256', $main))) {
+            throw new InvalidSheet('The main style is still the captured one: switch the customizer back to your main style and save it first.');
+        }
+
+        return ContrastReport::check($main, $alt, $limit);
+    }
+
     private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
     {
         SheetValidator::validate($css);

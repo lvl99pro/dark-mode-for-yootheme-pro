@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- Contrast check: *Check contrast* (WordPress settings page, Joomla plugin options, customizer panel)
+  lists the text colours that are harder to read in the alternate scheme than in the main style,
+  grouped by colour pair, lowest contrast first, with the CSS selectors that use them. It compares
+  the two compiled sheets on the server, without a browser; contrast the main style already had is
+  not reported. On three real styles it found every regression axe finds on the test page.
+
 ## [0.6.1] - 2026-12-11
 
 ### Fixed

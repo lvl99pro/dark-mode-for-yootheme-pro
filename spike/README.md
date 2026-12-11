@@ -18,6 +18,10 @@ faithfully and cheaply? Results and recommendation: `docs/research/2026-12-11-da
 - `auto/` — automatic dark variant spike (2026-12-11), see "Automatic variant" below:
   `colors.mjs` (sRGB/OKLCH/WCAG maths), `transform.mjs` (remaps colours in a compiled sheet),
   `globals.mjs` (Less-variable approach), `measure.js` (axe colour-contrast + captures, playwright-cli).
+- `contrast/` — static contrast report spike (2026-12-11), see "Contrast report" below:
+  `report.mjs` (pairs text and background colours of a compiled sheet; `regressions(main, alt)`),
+  `axe-pairs.js` (axe colour pairs per fixture page, playwright-cli), `validate.mjs`,
+  `validate-regressions.mjs`.
 - `out/` — generated (gitignored): CSS, pages, captures.
 
 ## Rerun
@@ -78,3 +82,57 @@ Fixed in 0.6.1: dark translucent colours were kept everywhere, so `.uk-overlay-p
 background while its white text was remapped to near black (Fuse: 4.83:1 -> 1.24:1). They are now
 kept only in `box-shadow`, `text-shadow` and `filter`. Found by the contrast report spike; axe
 results on the fixture are unchanged (8 / 17 / 8).
+
+## Contrast report (2026-12-11)
+
+Question: can the plugin tell the site owner, on the server and without a browser, which text in the
+alternate scheme becomes hard to read?
+
+`contrast/report.mjs` reads a compiled sheet and pairs each text colour with the background it most
+likely sits on:
+
+- the rule's own background (buttons, badges, labels), composited over the surface behind it;
+- else the nearest selector compound with a known background (`.uk-card-primary.uk-card-body` sits on
+  `.uk-card-primary`; `:where()`/`:is()` unwrapped);
+- else the page background, unless the selector depends on an inverse context (`.uk-light`,
+  overlays) whose background is not in the sheet;
+- inheritance: inside each container surface (section, card, tile, navbar, dropdown, offcanvas,
+  striped table rows…), every global text colour the surface does not redefine.
+
+It skips interaction states, print media, icons, SVG fills, form controls and lightbox captions. The
+minimum is 4.5:1, or 3:1 for headings.
+
+Validation against axe `color-contrast` on `fixture.html` (Dennis Miller is axe "incomplete", so it is
+left out):
+
+| Sheet | axe colour pairs found | static failing colour pairs |
+|---|---|---|
+| Gravity Tower light / designer dark / generated | 5/5 · 7/7 · 5/5 | 43 · 40 · 45 |
+| Kojiro light / designer dark / generated | 8/8 · 10/10 · 8/8 | 66 · 38 · 68 |
+| Fuse light / generated | 3/3 · 3/3 | 39 · 42 |
+
+Absolute reports are too noisy for a site owner: most failing pairs are the theme's own design (for
+example, muted links on primary sections at 2.3:1), and many are for components the site may not use.
+
+**Relative mode** (`regressions(main, alt)`) reports only the pairs below the minimum in the
+alternate sheet that pass in the main one (or do not exist there), or that lose more than 0.5 of
+ratio. Checked against the elements axe flags with the alternate sheet but not with the main one:
+
+| Alternate | axe regressions found | reported colour pairs |
+|---|---|---|
+| Gravity Tower designer dark | 6/6 | 32 |
+| Gravity Tower generated | 0/0 | 3 (1 after the 0.6.1 fix) |
+| Kojiro designer dark | 9/9 | 30 |
+| Kojiro generated | 0/0 | 4 |
+| Fuse generated | 0/0 | 6 (3 after the 0.6.1 fix) |
+
+Speed: about 50 ms for two 320 KB sheets in Node.
+
+Result: **relative mode is the candidate.** It finds every regression axe finds on the fixture, and
+for generated sheets it stays short. It also found a real defect of the 0.6.0 generator that the
+fixture does not show: `.uk-overlay-primary` keeps its dark translucent background (dark translucent
+colours are kept as shadows), but the white text on it is remapped to `#121212`, so overlay text
+becomes unreadable (Fuse: 4.83:1 -> 1.24:1). Fixed in 0.6.1.
+
+Not covered: precision (whether each reported pair is on a real page); backgrounds given by images,
+gradients or `var()`; colours set inline by the builder; nested inverse contexts.

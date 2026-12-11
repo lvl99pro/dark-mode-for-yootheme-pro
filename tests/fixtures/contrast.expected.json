@@ -1,0 +1,129 @@
+{
+ "pairs": {
+  "main": 44,
+  "alt": 44
+ },
+ "regressions": [
+  {
+   "selector": ".uk-card-secondary.uk-card-body .uk-text-muted",
+   "fg": "#eeeeee",
+   "bg": "#dddddd",
+   "ratio": 1.17,
+   "min": 4.5,
+   "pass": false,
+   "source": "on .uk-card-secondary",
+   "main": 5.02,
+   "kind": "new"
+  },
+  {
+   "selector": ".uk-card-secondary (text)",
+   "fg": "#c8c8c8",
+   "bg": "#dddddd",
+   "ratio": 1.23,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 2.77,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-section-muted .uk-text-muted",
+   "fg": "#444444",
+   "bg": "#1c1c1c",
+   "ratio": 1.75,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 2.68,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-text-muted",
+   "fg": "#444444",
+   "bg": "#121212",
+   "ratio": 1.92,
+   "min": 4.5,
+   "pass": false,
+   "source": "on page",
+   "main": 2.85,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-card-secondary a",
+   "fg": "#4ea1f5",
+   "bg": "#dddddd",
+   "ratio": 2,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 4.38,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-card-secondary .uk-link",
+   "fg": "#4ea1f5",
+   "bg": "#dddddd",
+   "ratio": 2,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 4.38,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-section-primary:not(.uk-preserve-color) a",
+   "fg": "#6fa8e0",
+   "bg": "#3d6fa3",
+   "ratio": 2.09,
+   "min": 4.5,
+   "pass": false,
+   "source": "on .uk-section-primary",
+   "main": 3.63,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-card-secondary th",
+   "fg": "#999999",
+   "bg": "#dddddd",
+   "ratio": 2.1,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 5.58,
+   "kind": "new"
+  },
+  {
+   "selector": ".uk-card-secondary .uk-text-meta",
+   "fg": "#8a8a8a",
+   "bg": "#dddddd",
+   "ratio": 2.54,
+   "min": 4.5,
+   "pass": false,
+   "source": "inherits",
+   "main": 3.5,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-button-primary",
+   "fg": "#ffffff",
+   "bg": "#4ea1f5",
+   "ratio": 2.71,
+   "min": 4.5,
+   "pass": false,
+   "source": "rule",
+   "main": 3.63,
+   "kind": "worse"
+  },
+  {
+   "selector": ".uk-label",
+   "fg": "#ffffff",
+   "bg": "#4ea1f5",
+   "ratio": 2.71,
+   "min": 4.5,
+   "pass": false,
+   "source": "rule",
+   "main": 3.63,
+   "kind": "worse"
+  }
+ ]
+}

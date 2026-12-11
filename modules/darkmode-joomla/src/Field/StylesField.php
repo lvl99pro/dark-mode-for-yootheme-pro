@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace DarkMode\Joomla\Field;
 
+use DarkMode\ContrastView;
+use DarkMode\InvalidSheet;
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
 use DarkMode\Scheme;
+use DarkMode\State;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\Uri\Uri;
 
@@ -34,6 +37,10 @@ final class StylesField extends FormField
         $html = '<p>Quickest way: in the YOOtheme customizer of a template style, pick the alternate style (for example a dark style) in Style, then open <strong>Settings &gt; Dark Mode</strong> and click Capture. Nothing is saved as your site style.</p>'
             . '<p>Or from here: open the customizer, pick or design the alternate style and save it. Then click <strong>Capture</strong> here, and switch the customizer back to your main style and save it.</p>'
             . '<table class="table" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
+
+        // Contrast check, on demand (&darkmode_contrast=<style id>): a read-only report under the table.
+        $contrastId = (int) Uri::getInstance()->getVar('darkmode_contrast', 0);
+        $contrast = '';
 
         foreach ($styles as $id => $title) {
             $state = $platform->state($id);
@@ -100,6 +107,15 @@ final class StylesField extends FormField
                     $id,
                 );
             }
+            if ($captured && $baseHash !== null && !$state->isSameAsBase($baseHash)) {
+                $uri = clone Uri::getInstance();
+                $uri->setVar('darkmode_contrast', (string) $id);
+                $uri->setFragment('darkmode-contrast');
+                $buttons .= sprintf(' <a class="btn btn-secondary btn-sm" data-darkmode-contrast-run href="%s">Check contrast</a>', self::e($uri->toString()));
+                if ($contrastId === $id) {
+                    $contrast = self::contrast($platform, $state, $title);
+                }
+            }
             if ($captured) {
                 $buttons .= sprintf(
                     ' <button type="submit" class="btn btn-danger btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="remove:%d">Remove</button>',
@@ -118,7 +134,22 @@ final class StylesField extends FormField
             );
         }
 
-        return $html . '</tbody></table>';
+        return $html . '</tbody></table>' . $contrast;
+    }
+
+    private static function contrast(JoomlaPlatform $platform, State $state, string $title): string
+    {
+        $html = '<div id="darkmode-contrast" data-darkmode-contrast-style="' . $state->themeId . '"><h3>' . self::e(sprintf('Contrast check: %s', $title)) . '</h3>';
+        try {
+            $check = $platform->store()->contrast($state);
+            $platform->log('INFO', 'contrast_checked', ['theme_id' => $state->themeId, 'pairs' => $check['total']]);
+
+            return $html . ContrastView::html($check, $state->alt(), 'table table-sm') . '</div>';
+        } catch (InvalidSheet $e) {
+            $platform->log('WARN', 'contrast_rejected', ['theme_id' => $state->themeId, 'reason' => $e->getMessage()]);
+
+            return $html . '<div class="alert alert-warning">' . self::e($e->getMessage()) . '</div></div>';
+        }
     }
 
     protected function getLabel(): string
