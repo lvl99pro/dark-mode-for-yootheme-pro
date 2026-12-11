@@ -29,6 +29,7 @@ final class WordpressPlatform implements Platform
                 Path::get('~theme/css'),
                 $uploads['basedir'] . '/darkmode',
                 set_url_scheme($uploads['baseurl'] . '/darkmode'),
+                wp_make_link_relative(get_template_directory_uri() . '/css'),
             );
         }
 

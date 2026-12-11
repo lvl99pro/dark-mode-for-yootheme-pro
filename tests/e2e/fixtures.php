@@ -59,7 +59,7 @@ if ($mode === 'synthetic') {
     );
 
     $uploads = wp_upload_dir(null, false);
-    $store = new SheetStore($src, $uploads['basedir'] . '/darkmode', $uploads['baseurl'] . '/darkmode');
+    $store = new SheetStore($src, $uploads['basedir'] . '/darkmode', $uploads['baseurl'] . '/darkmode', '/wp-content/themes/yootheme/css');
     $platform->saveState($store->capture($themeId, Scheme::Light, 'e2e-synthetic', new DateTimeImmutable()));
 
     unlink("{$src}/theme.{$themeId}.css");

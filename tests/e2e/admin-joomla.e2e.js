@@ -37,6 +37,13 @@ async page => {
   const altLink = (home.match(/<link[^>]*id="darkmode-alt"[^>]*>/) || [''])[0];
   check('front: alternate link printed after capture', altLink.includes('media="(prefers-color-scheme: dark)"'), altLink || 'no #darkmode-alt link');
 
+  // The copy is served from another directory than YOOtheme's: relative font/image URLs must be rewritten.
+  const altHref = ((home.match(/<link[^>]*id="darkmode-alt"[^>]*>/) || [''])[0].match(/href="([^"]+)"/) || [])[1]?.replace(/&amp;/g, '&');
+  const copy = altHref ? await (await page.request.get(/^https?:/.test(altHref) ? altHref : base + altHref)).text() : '';
+  const font = (copy.match(/url\((\/[^)'"]+\.woff2)/) || [])[1];
+  const fontStatus = font ? (await page.request.get(base + font)).status() : 0;
+  check('capture: no relative url() left, and a font from the copy loads', copy.length > 0 && !/url\(\s*['"]?\.\.\//.test(copy) && fontStatus === 200, JSON.stringify({ font, fontStatus }));
+
   await Promise.all([page.waitForNavigation(), page.locator(`button[value="remove:${themeId}"]`).click()]);
   text = await row();
   check('admin: remove succeeds', (await messages()).includes('Alternate scheme removed') && text.includes('No alternate scheme captured'), text.slice(0, 160));

@@ -17,6 +17,8 @@ final class SheetStore
         private readonly string $themeCssDir,
         private readonly string $storeDir,
         private readonly string $storeUrl,
+        /** URL of $themeCssDir (root-relative), to rewrite the sheet's relative font and image URLs. */
+        private readonly string $themeCssUrl,
     ) {}
 
     public function basePath(int $themeId, bool $rtl = false): string
@@ -73,7 +75,12 @@ final class SheetStore
         foreach ($state->hasRtl ? [false, true] : [false] as $rtl) {
             $base = $this->read($this->basePath($state->themeId, $rtl));
             SheetValidator::validate($base);
-            $diff = CssDiff::build($base, $this->read($this->altPath($state->themeId, $rtl)), $state->alt());
+            // Same URL rewrite on both sides: only real changes remain, and they point to the theme.
+            $diff = CssDiff::build(
+                CssUrls::absolutize($base, $this->themeCssUrl),
+                $this->read($this->altPath($state->themeId, $rtl)),
+                $state->alt(),
+            );
             if ($diff === '') {
                 throw new InvalidSheet('The two styles have no colour differences.');
             }
@@ -123,9 +130,10 @@ final class SheetStore
 
         $this->ensureDir();
         $this->removeDiffs($themeId); // built from the previous capture; lightweight mode starts off
-        $this->writeAtomic($this->altPath($themeId), $css);
+        // The hash stays the one of YOOtheme's original sheet (isSameAsBase compares against it).
+        $this->writeAtomic($this->altPath($themeId), CssUrls::absolutize($css, $this->themeCssUrl));
         if ($rtl !== null) {
-            $this->writeAtomic($this->altPath($themeId, true), $rtl);
+            $this->writeAtomic($this->altPath($themeId, true), CssUrls::absolutize($rtl, $this->themeCssUrl));
         } elseif (is_file($this->altPath($themeId, true))) {
             // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
             unlink($this->altPath($themeId, true));

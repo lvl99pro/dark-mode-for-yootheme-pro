@@ -14,7 +14,7 @@ the shared sandbox is left clean.
 npm ci
 
 # 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.4.0
+bin/build.sh all 0.4.1
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
 docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
 docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
@@ -32,13 +32,15 @@ tests/e2e/run.sh [wordpress|joomla|all]
 ## What runs
 
 1. `fixtures.php reset`: no state, plus a test page `darkmode-e2e-toggle` holding both toggle variants.
-2. `admin.e2e.js` (9 checks), which uses the real admin screen and captures the sandbox's current
+2. `admin.e2e.js` (10 checks), which uses the real admin screen and captures the sandbox's current
    style:
    - before any capture, the toggle is not rendered;
    - empty state;
    - a POST without a nonce is refused;
    - capture, and the "still the captured one" warning;
    - the alternate link appears on the front end;
+   - the captured copy of the sandbox's real sheet has no relative `url()` left, and one of its fonts
+     loads (the copy is served from another directory than YOOtheme's);
    - remove, after which the front end is inert.
 3. `fixtures.php synthetic`, which captures a small synthetic alternate sheet through `SheetStore`,
    so the active style of the shared sandbox is never changed.
@@ -79,17 +81,18 @@ tests/e2e/run.sh [wordpress|joomla|all]
    - JavaScript disabled, with OS dark and with OS light;
    - "Use the full sheet" links the full alternate sheet again.
 
-### Joomla (68 checks)
+### Joomla (69 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
-- `admin-joomla.e2e.js` (8 checks):
+- `admin-joomla.e2e.js` (9 checks):
   - before any capture, the toggle is not rendered;
   - the options page lists the style;
   - a POST to `com_ajax` without the form token is refused;
   - capture redirects back to the options page with a message;
   - the "still the captured one" warning;
   - the alternate link appears on the front end;
+  - the captured copy has no relative `url()` left, and one of its fonts loads;
   - remove, after which the front end is inert.
 - `front.e2e.js` (29 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
   same files as on WordPress, with the URLs, the template style and the extension id filled in by
@@ -112,7 +115,9 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture and the lightweight diff).
-- **Lightweight fidelity on real styles:** e2e uses the synthetic sheet; the PHP diff was compared
-  byte for byte with the spike's `diff.mjs`, whose pixel results are in `../../spike/`.
+- **Real styles:** e2e uses the synthetic sheet. A manual smoke test on 2026-12-11 captured Fuse
+  Dark Yellow over Fuse on WordPress through the customizer. Full sheet vs lightweight: 0.00 % pixel
+  difference on the home page and a post. It found the relative-URL bug fixed in 0.4.1. Joomla had
+  no visual smoke test; the URL check above runs there on its real sheet.
 - **Firefox** and **Safari**: only Chromium runs here.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.

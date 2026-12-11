@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-11
+
+### Fixed
+
+- Fonts and images of the captured style were missing in the alternate scheme with the full sheet:
+  YOOtheme's compiled sheet references them relatively (`url(../fonts/…)`), and the copy is served
+  from another directory. Relative URLs are now rewritten against the theme's CSS URL at capture
+  time. Re-capture to apply the fix to an existing capture. Found by a smoke test with a real style
+  (Fuse → Fuse Dark Yellow).
+
 ## [0.4.0] - 2026-12-11
 
 First release, for WordPress and Joomla (6.x) with YOOtheme Pro 5.0.

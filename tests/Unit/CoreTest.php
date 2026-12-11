@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use DarkMode\CssDiff;
+use DarkMode\CssUrls;
 use DarkMode\HeadTags;
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
@@ -114,7 +115,7 @@ describe('State', function () {
 describe('SheetStore', function () {
     beforeEach(function () {
         $this->dir = tempDir();
-        $this->store = new SheetStore($this->dir . '/css', $this->dir . '/uploads/darkmode', 'https://example.test/uploads/darkmode/');
+        $this->store = new SheetStore($this->dir . '/css', $this->dir . '/uploads/darkmode', 'https://example.test/uploads/darkmode/', '/wp-content/themes/yootheme/css');
     });
     afterEach(fn() => removeDir($this->dir));
 
@@ -132,6 +133,19 @@ describe('SheetStore', function () {
             ->and($this->store->has($state))->toBeTrue()
             ->and($this->store->altUrl(1, true))->toBe('https://example.test/uploads/darkmode/theme.1.alt.rtl.css')
             ->and(glob($this->dir . '/uploads/darkmode/*.tmp'))->toBe([]);
+    });
+
+    it('rewrites relative font and image URLs, keeping the hash of the original sheet', function () {
+        $css = SHEET . "@font-face{src:url(../fonts/a.woff2) format('woff2')}.m{background:url(\"../vendor/m.svg\")}";
+        file_put_contents($this->dir . '/css/theme.1.css', $css);
+
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        $copy = (string) file_get_contents($this->store->altPath(1));
+
+        expect($copy)->toContain('url(/wp-content/themes/yootheme/css/../fonts/a.woff2)')
+            ->and($copy)->toContain('url("/wp-content/themes/yootheme/css/../vendor/m.svg")')
+            ->and($state->altHash)->toBe(hash('sha256', $css))
+            ->and($state->isSameAsBase(hash('sha256', $css)))->toBeTrue();
     });
 
     it('drops a stale RTL copy when the theme has none any more', function () {
@@ -335,5 +349,24 @@ describe('CssDiff', function () {
         expect(CssDiff::build('.a{color:#fff}', '.a{color:#000}', Scheme::Light))
             ->toContain('html:not([data-color-scheme="dark"]) .a{color:#000}')
             ->and(CssDiff::build('.a{color:#fff}', '.a{color:#fff}', Scheme::Dark))->toBe('');
+    });
+});
+
+describe('CssUrls', function () {
+    it('rewrites only relative references, idempotently', function () {
+        $css = '.a{background:url(img/a.png)}.b{background:url( \'../b.png\' )}'
+            . '.c{background:url(data:image/svg+xml;utf8,<svg/>)}.d{background:url("https://cdn.test/d.png")}'
+            . '.e{background:url(/root/e.png)}.f{background:url(//cdn.test/f.png)}.g{fill:url(#grad)}';
+
+        $out = CssUrls::absolutize($css, '/theme/css/');
+
+        expect($out)->toContain('.a{background:url(/theme/css/img/a.png)}')
+            ->and($out)->toContain(".b{background:url('/theme/css/../b.png')}")
+            ->and($out)->toContain('url(data:image/svg+xml;utf8,<svg/>)')
+            ->and($out)->toContain('url("https://cdn.test/d.png")')
+            ->and($out)->toContain('url(/root/e.png)')
+            ->and($out)->toContain('url(//cdn.test/f.png)')
+            ->and($out)->toContain('url(#grad)')
+            ->and(CssUrls::absolutize($out, '/theme/css'))->toBe($out);
     });
 });

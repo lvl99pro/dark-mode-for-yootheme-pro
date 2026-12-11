@@ -33,6 +33,7 @@ final class JoomlaPlatform implements Platform
             JPATH_SITE . '/templates/yootheme/css',
             JPATH_ROOT . '/images/darkmode',
             rtrim(Uri::root(), '/') . '/images/darkmode',
+            Uri::root(true) . '/templates/yootheme/css',
         );
     }
 
