@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.1] - 2026-12-11
+
+### Changed
+
+- **Licence:** MIT instead of GPL-2.0-or-later, for the source and both packages. Releases up to
+  0.7.0 keep their GPL-2.0-or-later grant. No code change.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
