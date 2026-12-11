@@ -40,20 +40,28 @@ function withLuminance([, C, H, a], y) {
 }
 
 /**
- * Contrast-preserving: each colour keeps its WCAG contrast ratio against the page background,
- * now measured against the dark surface (light-on-white text becomes the same-ratio light text
- * on dark). Hue and chroma kept; dark translucent colours (shadows) kept.
+ * Contrast-preserving: each colour keeps its WCAG contrast ratio against the source page
+ * background, now measured against the target surface, on the opposite side (dark text on a light
+ * page becomes light text on a dark one, and the reverse). Hue and chroma kept; dark translucent
+ * colours (shadows) kept.
  */
-export function contrastPolicy(lightBgY) {
+export function contrastPolicy(sourceBgY, targetBgY) {
+  const sourceLight = sourceBgY > targetBgY;
   return (lch, rgba) => {
     const [L, , , a] = lch;
     if (a < 1 && L < 0.35) return null;
     const y = luminance(rgba);
-    const ratio = y <= lightBgY ? (lightBgY + 0.05) / (y + 0.05) : (y + 0.05) / (lightBgY + 0.05);
-    const target = y <= lightBgY ? Math.min(1, ratio * (DARK_BG_Y + 0.05) - 0.05) : Math.max(0, (DARK_BG_Y + 0.05) / ratio - 0.05);
+    const ratio = (Math.max(y, sourceBgY) + 0.05) / (Math.min(y, sourceBgY) + 0.05);
+    // Contrast side: darker than a light page, or lighter than a dark one. It flips on the target.
+    const contrastSide = sourceLight ? y <= sourceBgY : y >= sourceBgY;
+    const lighter = contrastSide === sourceLight;
+    const target = lighter ? Math.min(1, ratio * (targetBgY + 0.05) - 0.05) : Math.max(0, (targetBgY + 0.05) / ratio - 0.05);
     return withLuminance(lch, target);
   };
 }
+
+/** Target surface: OKLCH L 0.18 grey for a dark scheme, white for a light one. */
+export const surface = (dark) => (dark ? DARK_BG_Y : 1);
 
 const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b(?:white|black)\b/g;
 
@@ -79,7 +87,7 @@ export function transform(css, policy) {
     const masked = block.replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, (u) => `\u0000${urls.push(/data:image\/svg\+xml/i.test(u) ? svgColours(u) : u) - 1}\u0000`);
     return masked
       .replace(/([;\s]*)([a-zA-Z-]+)(\s*:)([^;]*)/g, (all, pre, prop, colon, value) =>
-        prop.startsWith('--') || /^(src|font-family|content)$/.test(prop) ? all : pre + prop + colon + value.replace(COLOR, map))
+        prop.startsWith('--') || /^(src|font-family|content|(-webkit-)?mask(-.*)?)$/.test(prop) ? all : pre + prop + colon + value.replace(COLOR, map))
       .replace(/\u0000(\d+)\u0000/g, (_, i) => urls[i]);
   };
 
@@ -107,7 +115,8 @@ export function pageBackground(css) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [policyName, inFile, outFile, reportFile] = process.argv.slice(2);
   const source = inFile ? readFileSync(inFile, 'utf8') : '';
-  const policy = policyName === 'contrast' ? contrastPolicy(luminance(pageBackground(source))) : POLICIES[policyName];
+  const bgY = luminance(pageBackground(source));
+  const policy = policyName === 'contrast' ? contrastPolicy(bgY, surface(bgY > 0.18)) : POLICIES[policyName];
   if (!policy || !inFile || !outFile) {
     console.error('usage: node transform.mjs <invert|hybrid|contrast> <light.css> <out.css> [<report.json>]');
     process.exit(2);

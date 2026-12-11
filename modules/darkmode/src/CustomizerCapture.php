@@ -102,7 +102,34 @@ final class CustomizerCapture
         return $response->withJson(['state' => self::summary($state)]);
     }
 
-    /** @return array{style: string, capturedAt: string, base: string, lightweight: bool, rtl: bool} */
+    /** POST darkmode/generate: the opposite scheme generated from the saved main style (its compiled sheet on disk). */
+    public static function generate(Response $response, Config $config, Platform $platform): Response
+    {
+        if (!$platform->canCapture()) {
+            return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
+        }
+
+        $themeId = (int) $config->get('theme.id');
+
+        try {
+            $state = $platform->store()->generate($themeId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+            $platform->saveState($state);
+        } catch (InvalidSheet $e) {
+            $platform->log('WARN', 'generate_rejected', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
+
+            return $response->withStatus(400)->withJson(['message' => $e->getMessage()]);
+        } catch (\RuntimeException $e) {
+            $platform->log('ERROR', 'generate_failed', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
+
+            return $response->withStatus(500)->withJson(['message' => $e->getMessage()]);
+        }
+
+        $platform->log('INFO', 'generated', ['source' => 'customizer', 'theme_id' => $themeId, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
+
+        return $response->withJson(['state' => self::summary($state)]);
+    }
+
+    /** @return array{style: string, capturedAt: string, base: string, lightweight: bool, rtl: bool, generated: bool} */
     private static function summary(State $state): array
     {
         return [
@@ -111,6 +138,7 @@ final class CustomizerCapture
             'base' => $state->base->value,
             'lightweight' => $state->lightweight,
             'rtl' => $state->hasRtl,
+            'generated' => $state->isGenerated(),
         ];
     }
 

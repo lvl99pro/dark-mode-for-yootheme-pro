@@ -44,11 +44,15 @@ final class StylesField extends FormField
             }
             $captured = $state && $store->has($state);
 
-            $status = $captured
+            $status = $captured && $state->isGenerated()
+                ? sprintf('%s scheme generated automatically on %s.', self::e(ucfirst($state->alt()->value)), self::e($state->capturedAt))
+                : ($captured
                 ? sprintf('%s scheme captured%s on %s.', self::e(ucfirst($state->alt()->value)), $state->style !== '' ? ' from ' . self::e($state->style) : '', self::e($state->capturedAt))
-                : 'No alternate scheme captured.';
+                : 'No alternate scheme captured.');
             if ($captured && $baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $status .= '<br><span class="text-warning">The main style is still the captured one: switch the customizer back and save.</span>';
+            } elseif ($captured && $baseHash !== null && $state->isStale($baseHash) && $state->isGenerated()) {
+                $status .= '<br><span class="text-warning">The main style was saved again after the scheme was generated: click "Generate again" so it follows the new colours.</span>';
             } elseif ($captured && $baseHash !== null && $state->isStale($baseHash)) {
                 $status .= $state->lightweight
                     ? '<br><span class="text-warning">The main style was saved again after the lightweight sheet was built: click "Rebuild lightweight". Re-capture if shared fonts or spacing changed.</span>'
@@ -74,6 +78,12 @@ final class StylesField extends FormField
                 '<button type="submit" class="btn btn-primary btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="capture:%d">Capture current style</button>',
                 $action,
                 $id,
+            );
+            $buttons .= sprintf(
+                ' <button type="submit" class="btn btn-secondary btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="generate:%d" title="Build the opposite scheme from this style: every colour keeps its contrast on the opposite background.">%s</button>',
+                $action,
+                $id,
+                $captured && $state->isGenerated() ? 'Generate again' : 'Generate automatically',
             );
             if ($captured && $baseHash !== null && !$state->isSameAsBase($baseHash)) {
                 $buttons .= sprintf(

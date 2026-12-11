@@ -1,0 +1,22 @@
+/* Synthetic sheet for the ColorRemap parity test (not YOOtheme code): a light page. */
+html {
+  background: #fff;
+  color: #666;
+}
+a, .uk-link { color: #1e87f0; }
+a:hover, .white { color: #0f6ecd; background: white; }
+.uk-text-muted { color: #999 !important; }
+.uk-card-primary { background-color: rgb(30, 135, 240); color: rgba(255, 255, 255, 0.7); }
+.uk-card { box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); border: 1px solid #e5e5e5; }
+.uk-alert { background: hsl(210, 80%, 95%); color: hsla(210, 80%, 40%, 1); }
+.uk-overlay { background: rgba(255, 255, 255, 0.8); }
+.uk-select { background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20fill%3D%22%23666%22%2F%3E%3Cpath%20stroke%3D%22%23303033%22%2F%3E%3C%2Fsvg%3E"); }
+.uk-hero { background: url(../images/hero-#fff.jpg) no-repeat, linear-gradient(#f8f8f8, #ffffff80); }
+.uk-label::before { content: "#000"; font-family: "White Rabbit", black; color: #222; }
+:root { --accent: #1e87f0; }
+@media (min-width: 640px) {
+  .uk-heading { color: #333333; border-bottom: 2px solid #ddd; }
+  @supports (display: grid) { .uk-grid > .x { outline-color: #F0506E; } }
+}
+.uk-overflow-fade { mask-image: linear-gradient(rgba(0, 0, 0, var(--fade-start)), #000 100px); }
+@font-face { font-family: X; src: url(../fonts/x.woff2) format("woff2"); }

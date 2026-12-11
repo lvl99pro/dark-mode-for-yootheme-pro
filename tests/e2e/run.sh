@@ -108,6 +108,9 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     wp_fixture reset >/dev/null
     run customizer.e2e.js wordpress-customizer -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
+    wp_fixture reset >/dev/null
+    run generate.e2e.js wordpress-generate -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+        -e "s#TOGGLE_URL#${wp_toggle}#"
 fi
 
 if [[ "$target" == joomla || "$target" == all ]]; then
@@ -138,6 +141,11 @@ if [[ "$target" == joomla || "$target" == all ]]; then
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture reset)"
     run customizer.e2e.js joomla-customizer -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+        -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
+        -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
+        -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
+    info="$(joomla_fixture reset)"
+    run generate.e2e.js joomla-generate -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"

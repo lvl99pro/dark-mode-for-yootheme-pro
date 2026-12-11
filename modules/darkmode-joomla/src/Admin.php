@@ -61,13 +61,13 @@ final class Admin
     }
 
     /**
-     * @param string $action "capture:<id>", "remove:<id>", "lightweight:<id>" or "full:<id>"
+     * @param string $action "capture:<id>", "generate:<id>", "remove:<id>", "lightweight:<id>" or "full:<id>"
      * @param mixed $base the submitted base scheme for that style
      * @return array{0: string, 1: string} [message type, message]
      */
     public function handle(string $action, mixed $base): array
     {
-        if (!preg_match('/^(capture|remove|lightweight|full):(\d+)$/', $action, $m)) {
+        if (!preg_match('/^(capture|generate|remove|lightweight|full):(\d+)$/', $action, $m)) {
             return ['error', 'Unknown action.'];
         }
 
@@ -89,6 +89,10 @@ final class Admin
             return $this->lightweight($id, $styles[$id], $m[1] === 'lightweight');
         }
 
+        if ($m[1] === 'generate') {
+            return $this->generate($id, $styles[$id]);
+        }
+
         $scheme = Scheme::fromInput($base);
 
         try {
@@ -103,6 +107,30 @@ final class Admin
             return ['error', $e->getMessage()];
         } catch (\RuntimeException $e) {
             self::log(Log::ERROR, 'capture_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+
+            return ['error', $e->getMessage()];
+        }
+    }
+
+    /**
+     * Automatic variant: the opposite scheme generated from the style's own compiled sheet.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function generate(int $id, string $title): array
+    {
+        try {
+            $state = $this->platform->store()->generate($id, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+            $this->platform->saveState($state);
+            self::log(Log::INFO, 'generated', ['theme_id' => $id, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
+
+            return ['message', sprintf('%s scheme generated from "%s". Check it on the site; capture a designed style any time to replace it.', ucfirst($state->alt()->value), $title)];
+        } catch (InvalidSheet $e) {
+            self::log(Log::WARNING, 'generate_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+
+            return ['error', $e->getMessage()];
+        } catch (\RuntimeException $e) {
+            self::log(Log::ERROR, 'generate_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         }

@@ -14,6 +14,7 @@ return [
     'actions' => [
         'admin_menu' => [SettingsPage::class => '@addMenu'],
         'admin_post_darkmode_capture' => [SettingsPage::class => '@capture'],
+        'admin_post_darkmode_generate' => [SettingsPage::class => '@generate'],
         'admin_post_darkmode_lightweight' => [SettingsPage::class => '@lightweight'],
         'admin_post_darkmode_remove' => [SettingsPage::class => '@remove'],
     ],

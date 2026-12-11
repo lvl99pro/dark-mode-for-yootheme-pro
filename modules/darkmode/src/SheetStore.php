@@ -141,6 +141,32 @@ final class SheetStore
         return $this->write($themeId, $base, $style, $css, $rtl, $this->currentBaseHash($themeId), $now);
     }
 
+    /**
+     * Generates the alternate scheme from the main style on disk (automatic variant, ColorRemap):
+     * a light main style gets a dark scheme, a dark one a light scheme. Paired at once.
+     *
+     * @throws InvalidSheet when the main sheet is missing or not a YOOtheme sheet
+     * @throws \RuntimeException when the store directory cannot be written
+     */
+    public function generate(int $themeId, \DateTimeImmutable $now): State
+    {
+        $css = $this->read($this->basePath($themeId));
+        SheetValidator::validate($css);
+        $rtlPath = $this->basePath($themeId, true);
+        $rtl = is_file($rtlPath) ? $this->read($rtlPath) : null;
+        $base = ColorRemap::isLight($css) ? Scheme::Light : Scheme::Dark;
+
+        return $this->write(
+            $themeId,
+            $base,
+            State::GENERATED,
+            ColorRemap::remap($css)['css'],
+            $rtl === null ? null : ColorRemap::remap($rtl)['css'],
+            hash('sha256', $css),
+            $now,
+        );
+    }
+
     private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
     {
         SheetValidator::validate($css);

@@ -1,5 +1,6 @@
 // CSS colour parsing and sRGB <-> OKLCH conversion (Björn Ottosson's OKLab), no dependencies.
 
+const isNumber = (s) => /^-?(\d+\.?\d*|\.\d+)(%|deg)?$/.test(s);
 const NAMED = { white: [255, 255, 255, 1], black: [0, 0, 0, 1], transparent: null };
 
 /** Parses #hex, rgb()/rgba(), hsl()/hsla() and white/black. Returns [r, g, b, a] (0-255, alpha 0-1) or null. */
@@ -17,12 +18,14 @@ export function parse(token) {
   m = t.match(/^rgba?\(([^)]+)\)$/);
   if (m) {
     const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (p.length < 3 || !p.every(isNumber)) return null; // var(), calc(): left alone
     const v = (s) => (s.endsWith('%') ? (parseFloat(s) * 255) / 100 : parseFloat(s));
     return [v(p[0]), v(p[1]), v(p[2]), p[3] === undefined ? 1 : p[3].endsWith('%') ? parseFloat(p[3]) / 100 : parseFloat(p[3])];
   }
   m = t.match(/^hsla?\(([^)]+)\)$/);
   if (m) {
     const p = m[1].split(/[\s,/]+/).filter(Boolean);
+    if (p.length < 3 || !p.every(isNumber)) return null;
     const h = parseFloat(p[0]), s = parseFloat(p[1]) / 100, l = parseFloat(p[2]) / 100;
     const a = p[3] === undefined ? 1 : p[3].endsWith('%') ? parseFloat(p[3]) / 100 : parseFloat(p[3]);
     const k = (n) => (n + h / 30) % 12;
@@ -38,14 +41,16 @@ export function format([r, g, b, a]) {
   return `rgba(${c(r)}, ${c(g)}, ${c(b)}, ${+a.toFixed(3)})`;
 }
 
+// pow, not Math.cbrt: the PHP port (DarkMode\ColorRemap) must give identical results.
+const cbrt = (x) => Math.sign(x) * Math.abs(x) ** (1 / 3);
 const lin = (x) => ((x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
 const gam = (x) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
 
 export function toOklch([r, g, b, a]) {
   const [R, G, B] = [lin(r), lin(g), lin(b)];
-  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
-  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
-  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const l = cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
   const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
   const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;

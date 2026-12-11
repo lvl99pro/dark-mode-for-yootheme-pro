@@ -1,7 +1,7 @@
 # Dark Mode for YOOtheme Pro
 
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
-YOOtheme customizer**. It does not invert colours automatically.
+YOOtheme customizer**, or one **generated from your main style** when you have none.
 
 - **Status:** 0.5.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
@@ -20,6 +20,16 @@ YOOtheme customizer**. It does not invert colours automatically.
    YOOtheme does, and writes them to `wp-content/uploads/darkmode/theme.{id}.alt.css`.
 3. Pick your main style again, or leave the customizer without saving. Your main style on disk was
    never touched, so there is nothing to switch back.
+
+**Generated automatically (no second style):**
+
+Click **Generate automatically**, in *Settings → Dark Mode* in the customizer or on the admin page.
+The plugin reads your saved main style's compiled sheet and writes the opposite scheme: every
+colour keeps its contrast ratio against the page background, now against the opposite background
+(a dark grey for dark mode, white for light mode). Hue and saturation are kept, so brand colours
+stay recognisable. Images, fonts and custom properties are left alone. It is a starting point:
+capture a designed style any time to replace it, and click **Generate again** after you change the
+main style.
 
 **From the admin page:**
 

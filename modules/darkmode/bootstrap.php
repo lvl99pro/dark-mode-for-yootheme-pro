@@ -10,6 +10,7 @@ use YOOtheme\Path;
 return [
     'routes' => [
         ['post', '/darkmode/capture', [CustomizerCapture::class, 'capture']],
+        ['post', '/darkmode/generate', [CustomizerCapture::class, 'generate']],
     ],
 
     'events' => [
