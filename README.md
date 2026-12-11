@@ -3,18 +3,30 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**. It does not invert colours automatically.
 
-- **Status:** 0.4.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0. Not published yet.
+- **Status:** 0.5.0-dev (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** GPL-2.0-or-later. YOOtheme Pro is not included; see `NOTICE`.
 
 ## How it works
 
-1. In the customizer, pick or design the alternate style (for example a dark style) and save it.
+**From the customizer (quickest):**
+
+1. In the customizer, pick or design the alternate style (for example a dark style) in *Style*. Do
+   not save.
+2. Open *Settings → Dark Mode*, choose whether your main (saved) style is light or dark, and click
+   **Capture current style**. The plugin takes the sheets YOOtheme's own Styler compiles for that
+   style (LTR and RTL, minified, the same ones the customizer saves), makes Google Fonts local as
+   YOOtheme does, and writes them to `wp-content/uploads/darkmode/theme.{id}.alt.css`.
+3. Pick your main style again, or leave the customizer without saving. Your main style on disk was
+   never touched, so there is nothing to switch back.
+
+**From the admin page:**
+
+1. In the customizer, pick or design the alternate style and save it.
 2. In *Appearance → Dark Mode*, click **Capture current style**. The plugin copies the stylesheet
-   YOOtheme compiled to `wp-content/uploads/darkmode/theme.{id}.alt.css`. It is a copy, not a
-   compile, so the server needs no Node and no Less. Relative font and image URLs in the copy are
-   rewritten to point at the theme.
+   YOOtheme compiled to the same place. It is a copy, not a compile, so the server needs no Node
+   and no Less. Relative font and image URLs in the copy are rewritten to point at the theme.
 3. Switch the customizer back to your main style and save it.
 
 The plugin then outputs both stylesheets in the page `<head>`:
@@ -85,7 +97,7 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 
 | Path | What |
 |---|---|
-| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
+| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), customizer panel + `darkmode/capture` route (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
 | `build/wordpress/darkmode.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |

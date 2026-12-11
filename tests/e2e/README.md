@@ -80,8 +80,20 @@ tests/e2e/run.sh [wordpress|joomla|all]
      and only the diff switches;
    - JavaScript disabled, with OS dark and with OS light;
    - "Use the full sheet" links the full alternate sheet again.
+7. `fixtures reset` again, then `customizer.e2e.js` (9 checks): capture from inside the customizer
+   (v2), in its own tab, through the real UI:
+   - in *Style*, another variant of the current style is picked (not saved);
+   - *Settings* lists "Dark Mode"; its Capture button succeeds and names the picked style;
+   - the tab is closed without saving;
+   - the front end links the captured sheet for the dark scheme; the sheet has YOOtheme's header,
+     local Google Fonts (no `@import` of fonts.googleapis.com) and no relative `url()`, and one of
+     its fonts loads;
+   - the main style on disk is byte-identical to before (nothing was saved);
+   - the dark scheme renders the captured style (body colour differs from light);
+   - the admin page shows the capture paired at once (no "still the captured one" warning);
+   - the same route, replayed without the customizer's CSRF token, is refused and the capture stays.
 
-### Joomla (69 checks)
+### Joomla (78 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -105,6 +117,7 @@ tests/e2e/run.sh [wordpress|joomla|all]
   - lightweight mode for one style builds its diff against that style's own base sheet;
   - capturing or removing for one style leaves the other one's state and files untouched.
   `cleanup` deletes the second style, its sheets and its captured files.
+- `customizer.e2e.js` (9 checks): the same file as on WordPress, on the default template style.
 
 ## Gaps
 
@@ -115,7 +128,10 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture and the lightweight diff).
-- **Real styles:** e2e uses the synthetic sheet. A manual smoke test on 2026-12-11 captured Fuse
+- **Customizer capture with a style compiler rename:** if a YOOtheme update renames its internal
+  Styler store, the panel shows an error and points to the admin page. That branch is not run.
+- **Real styles:** most of the suite uses the synthetic sheet; `customizer.e2e.js` captures a real
+  style variant. A manual smoke test on 2026-12-11 captured Fuse
   Dark Yellow over Fuse on WordPress through the customizer. Full sheet vs lightweight: 0.00 % pixel
   difference on the home page and a post. It found the relative-URL bug fixed in 0.4.1. The same
   test on Joomla (style 13) gave 0.00 % too, at 51.8 KB vs 14.6 KB gzip, with fonts loading.

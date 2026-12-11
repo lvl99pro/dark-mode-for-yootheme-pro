@@ -49,6 +49,7 @@ namespace Joomla\CMS {
     class Factory
     {
         public static function getContainer(): \Joomla\DI\Container {}
+        public static function getApplication(): \Joomla\CMS\Application\CMSApplication {}
     }
 }
 

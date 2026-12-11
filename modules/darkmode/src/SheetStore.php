@@ -120,17 +120,37 @@ final class SheetStore
     public function capture(int $themeId, Scheme $base, string $style, \DateTimeImmutable $now): State
     {
         $css = $this->read($this->basePath($themeId));
-        SheetValidator::validate($css);
-
         $rtlPath = $this->basePath($themeId, true);
         $rtl = is_file($rtlPath) ? $this->read($rtlPath) : null;
+
+        // At capture time the base sheet IS the captured one; the owner switches the customizer
+        // back afterwards. isSameAsBase() reports that pending step, pairWith() records the result.
+        return $this->write($themeId, $base, $style, $css, $rtl, null, $now);
+    }
+
+    /**
+     * Captures a sheet compiled in the customizer and never saved as the site's style (v2: the
+     * "Capture" button in the customizer). The base sheet on disk is the owner's main style, so
+     * the capture is paired at once: no switch-back step.
+     *
+     * @throws InvalidSheet when a sheet is not a YOOtheme sheet
+     * @throws \RuntimeException when the store directory cannot be written
+     */
+    public function captureCompiled(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, \DateTimeImmutable $now): State
+    {
+        return $this->write($themeId, $base, $style, $css, $rtl, $this->currentBaseHash($themeId), $now);
+    }
+
+    private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
+    {
+        SheetValidator::validate($css);
         if ($rtl !== null) {
             SheetValidator::validate($rtl);
         }
 
         $this->ensureDir();
         $this->removeDiffs($themeId); // built from the previous capture; lightweight mode starts off
-        // The hash stays the one of YOOtheme's original sheet (isSameAsBase compares against it).
+        // The hash stays the one of the original sheet (isSameAsBase compares against it).
         $this->writeAtomic($this->altPath($themeId), CssUrls::absolutize($css, $this->themeCssUrl));
         if ($rtl !== null) {
             $this->writeAtomic($this->altPath($themeId, true), CssUrls::absolutize($rtl, $this->themeCssUrl));
@@ -141,17 +161,7 @@ final class SheetStore
 
         $hash = hash('sha256', $css);
 
-        return new State(
-            $base,
-            $themeId,
-            $style,
-            $now->format(DATE_ATOM),
-            $hash,
-            // At capture time the base sheet IS the captured one; the owner switches the
-            // customizer back afterwards. isSameAsBase() reports that pending step.
-            $hash,
-            $rtl !== null,
-        );
+        return new State($base, $themeId, $style, $now->format(DATE_ATOM), $hash, $baseHash ?? $hash, $rtl !== null);
     }
 
     /** Removes the captured files (used by "Remove alternate scheme" and on uninstall). */

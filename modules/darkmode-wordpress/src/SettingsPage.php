@@ -154,7 +154,9 @@ final class SettingsPage
             $this->renderLightweight($state, $post, $baseHash !== null && !$state->isSameAsBase($baseHash));
         }
 
-        echo '<h2>' . esc_html__('Capture', 'darkmode') . '</h2><ol>'
+        echo '<h2>' . esc_html__('Capture', 'darkmode') . '</h2>'
+            . '<p>' . esc_html__('Quickest way: in the customizer, pick the alternate style in Style, then open Settings > Dark Mode and click Capture. Nothing is saved as your site style.', 'darkmode') . '</p>'
+            . '<p>' . esc_html__('Or from this page:', 'darkmode') . '</p><ol>'
             . '<li>' . esc_html__('Open the customizer, pick or design the alternate style (for example a dark style), and save it.', 'darkmode') . '</li>'
             . '<li>' . esc_html__('Come back here and click "Capture current style".', 'darkmode') . '</li>'
             . '<li>' . esc_html__('Switch the customizer back to your main style and save it.', 'darkmode') . '</li></ol>';

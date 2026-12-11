@@ -8,9 +8,14 @@ use YOOtheme\Builder;
 use YOOtheme\Path;
 
 return [
+    'routes' => [
+        ['post', '/darkmode/capture', [CustomizerCapture::class, 'capture']],
+    ],
+
     'events' => [
         // After YOOtheme's LoadThemeHead (-10), which registers style:theme.
         'theme.head' => [Listener\LoadHead::class => ['@handle', -20]],
+        'customizer.init' => [CustomizerCapture::class => '@handle'],
     ],
 
     'extend' => [

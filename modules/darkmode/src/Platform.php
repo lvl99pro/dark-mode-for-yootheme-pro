@@ -18,4 +18,14 @@ interface Platform
     public function saveState(State $state): void;
 
     public function clearState(int $themeId): void;
+
+    /** The current user may capture or remove a scheme (WordPress: edit_theme_options; Joomla: core.admin). */
+    public function canCapture(): bool;
+
+    /**
+     * One structured event in the CMS log. $level: INFO | WARN | ERROR.
+     *
+     * @param array<string, scalar|null> $fields
+     */
+    public function log(string $level, string $event, array $fields = []): void;
 }
