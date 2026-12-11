@@ -12,6 +12,7 @@ use Joomla\CMS\Event\Plugin\AjaxEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
 use YOOtheme\Application;
 
@@ -21,7 +22,9 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            'onAfterInitialise' => 'onAfterInitialise',
+            // YOOtheme boots on this event at Priority::HIGH. The dispatcher sorts listeners by
+            // priority, so this runs after it whatever the plugin order in the admin.
+            'onAfterInitialise' => ['onAfterInitialise', Priority::LOW],
             'onAjaxDarkmode' => 'onAjax',
         ];
     }

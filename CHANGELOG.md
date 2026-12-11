@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.4.0] - 2026-12-11
+
+First release, for WordPress and Joomla (6.x) with YOOtheme Pro 5.0.
+
+### Added
+
+- Capture of a second YOOtheme style as the alternate colour scheme: the compiled stylesheet is
+  copied, not recompiled. A dark main style gets a light mode the same way.
+- Flash-free switching: both sheets are linked with `prefers-color-scheme` media queries, and a
+  1.8 KB inline script applies the visitor's saved choice before the page body is parsed. Works
+  without JavaScript, and with page caches and static export (no cookies, same HTML for everyone).
+- "Color Scheme Toggle" builder element: an icon button (light → dark → auto) or three buttons
+  (a radiogroup with arrow-key support), with editable labels. Its assets load only on pages that
+  contain a toggle.
+- YOOtheme's inverse logo is shown in the dark scheme of a light-base site.
+- Lightweight mode (opt-in): serves only the colour changes, about 8–15 KB gzip instead of about
+  45–50 KB. Inverse sections can differ slightly from the full sheet.
+- Joomla: one capture per YOOtheme template style, from the plugin options page.
+- JavaScript API: `window.darkmode.get/set/scheme`, the `darkmode:change` event, and the
+  `html[data-color-scheme]` / `html[data-color-scheme-pref]` attributes.
+- Uninstall removes the plugin's state and captured sheets.

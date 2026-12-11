@@ -6,6 +6,7 @@
     <creationDate>{{DATE}}</creationDate>
     <license>GPL-2.0-or-later</license>
     <namespace path="src">Joomla\Plugin\System\DarkMode</namespace>
+    <scriptfile>script.php</scriptfile>
     <files>
         <folder plugin="darkmode">services</folder>
         <folder>src</folder>

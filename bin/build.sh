@@ -54,3 +54,7 @@ case "$target" in
         exit 2
         ;;
 esac
+
+# Checksums of this version's packages, for whoever downloads them.
+(cd "$dist" && sha256sum darkmode-*-"$version".zip >SHA256SUMS)
+echo "build: $dist/SHA256SUMS"

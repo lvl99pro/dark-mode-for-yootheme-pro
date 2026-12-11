@@ -3,7 +3,7 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**. It does not invert colours automatically.
 
-- **Status:** M0 + M1 on WordPress and Joomla (M3), 0.3.0-dev. Not released.
+- **Status:** 0.4.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0. Not published yet.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** GPL-2.0-or-later. YOOtheme Pro is not included; see `NOTICE`.
@@ -43,8 +43,8 @@ pages that contain a toggle.
 **Logo:** with a light base, the dark scheme shows YOOtheme's native *inverse logo*, when one is set.
 
 **Joomla:**
-- Install `darkmode-joomla-<version>.zip` and enable *System - Dark Mode for YOOtheme Pro*. Order it
-  after *System - YOOtheme*.
+- Install `darkmode-joomla-<version>.zip` and enable *System - Dark Mode for YOOtheme Pro*. The plugin
+  order does not matter: it boots after YOOtheme by event priority.
 - The plugin options page lists every YOOtheme Pro template style (Joomla can have several), each
   with its own Capture and Remove buttons.
 - Captured sheets go to `images/darkmode/`. The state is kept in the plugin's own `custom_data`, so
@@ -54,6 +54,9 @@ pages that contain a toggle.
 sheet holding only the colour changes, about 8–15 KB gzip instead of about 45–50 KB. Inverse
 sections (primary or secondary backgrounds) can differ slightly from the full sheet.
 
+**Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
+Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.
+
 **Not yet:** a toggle as a menu item (planned for v2).
 
 ## Develop
@@ -62,7 +65,7 @@ sections (primary or secondary backgrounds) can differ slightly from the full sh
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.3.0-dev  # -> dist/darkmode-{wordpress,joomla}-0.3.0-dev.zip
+bin/build.sh all 0.4.0      # -> dist/darkmode-{wordpress,joomla}-0.4.0.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 

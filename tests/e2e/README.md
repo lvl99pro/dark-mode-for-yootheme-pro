@@ -14,7 +14,7 @@ the shared sandbox is left clean.
 npm ci
 
 # 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.3.0-dev
+bin/build.sh all 0.4.0
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
 docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
 docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
@@ -23,7 +23,7 @@ docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml --p
 
 # Joomla: copy dist/joomla/darkmode to plugins/system/darkmode, then
 #   php cli/joomla.php extension:discover && php cli/joomla.php extension:discover:install --eid=<id>
-# enable it, and order it after "System - YOOtheme".
+# and enable it (the plugin order does not matter).
 
 # 2. Run the checks. Fixtures are loaded by the script.
 tests/e2e/run.sh [wordpress|joomla|all]
