@@ -73,3 +73,8 @@ offline compile links them as files instead, so only the real sheet showed it. D
 
 Not covered: real pages beyond the fixture (images, backgrounds, gradients with stops, box-shadow
 colours other than dark translucent ones), Firefox/Safari, and a PHP port (the plugin is PHP).
+
+Fixed in 0.6.1: dark translucent colours were kept everywhere, so `.uk-overlay-primary` kept its dark
+background while its white text was remapped to near black (Fuse: 4.83:1 -> 1.24:1). They are now
+kept only in `box-shadow`, `text-shadow` and `filter`. Found by the contrast report spike; axe
+results on the fixture are unchanged (8 / 17 / 8).

@@ -14,14 +14,14 @@ const flip = (L) => LO + (HI - LO) * (1 - L);
 export const POLICIES = {
   // Every colour: lightness inverted into [LO, HI]; hue and chroma kept. Dark translucent
   // colours (shadows, overlays on images) are kept.
-  invert([L, C, H, a]) {
-    if (a < 1 && L < 0.35) return null;
+  invert([L, C, H, a], rgba, shadow) {
+    if (shadow && a < 1 && L < 0.35) return null;
     return [flip(L), C, H, a];
   },
   // Neutrals and pale tints inverted; saturated accents kept, only lifted to stay legible on
   // the dark surface.
-  hybrid([L, C, H, a]) {
-    if (a < 1 && L < 0.35) return null;
+  hybrid([L, C, H, a], rgba, shadow) {
+    if (shadow && a < 1 && L < 0.35) return null;
     if (C < 0.04 || L > 0.8) return [flip(L), Math.min(C, 0.06), H, a];
     return [Math.max(L, 0.68), C, H, a];
   },
@@ -47,9 +47,9 @@ function withLuminance([, C, H, a], y) {
  */
 export function contrastPolicy(sourceBgY, targetBgY) {
   const sourceLight = sourceBgY > targetBgY;
-  return (lch, rgba) => {
+  return (lch, rgba, shadow) => {
     const [L, , , a] = lch;
-    if (a < 1 && L < 0.35) return null;
+    if (shadow && a < 1 && L < 0.35) return null;
     const y = luminance(rgba);
     const ratio = (Math.max(y, sourceBgY) + 0.05) / (Math.min(y, sourceBgY) + 0.05);
     // Contrast side: darker than a light page, or lighter than a dark one. It flips on the target.
@@ -63,15 +63,17 @@ export function contrastPolicy(sourceBgY, targetBgY) {
 /** Target surface: OKLCH L 0.18 grey for a dark scheme, white for a light one. */
 export const surface = (dark) => (dark ? DARK_BG_Y : 1);
 
+// Shadows keep their dark translucent colours: a shadow stays a shadow on a dark page.
+const SHADOW = /^(?:-webkit-)?(?:box-shadow|text-shadow|filter)$/;
 const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)|\b(?:white|black)\b/g;
 
 export function transform(css, policy) {
   const stats = { colors: 0, changed: 0, kept: 0 };
-  const map = (token) => {
+  const map = (token, shadow = false) => {
     const rgba = parse(token);
     if (!rgba) return token;
     stats.colors++;
-    const out = policy(toOklch(rgba), rgba);
+    const out = policy(toOklch(rgba), rgba, shadow);
     if (!out) {
       stats.kept++;
       return token;
@@ -87,7 +89,7 @@ export function transform(css, policy) {
     const masked = block.replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)/g, (u) => `\u0000${urls.push(/data:image\/svg\+xml/i.test(u) ? svgColours(u) : u) - 1}\u0000`);
     return masked
       .replace(/([;\s]*)([a-zA-Z-]+)(\s*:)([^;]*)/g, (all, pre, prop, colon, value) =>
-        prop.startsWith('--') || /^(src|font-family|content|(-webkit-)?mask(-.*)?)$/.test(prop) ? all : pre + prop + colon + value.replace(COLOR, map))
+        prop.startsWith('--') || /^(src|font-family|content|(-webkit-)?mask(-.*)?)$/.test(prop) ? all : pre + prop + colon + value.replace(COLOR, (c) => map(c, SHADOW.test(prop))))
       .replace(/\u0000(\d+)\u0000/g, (_, i) => urls[i]);
   };
 

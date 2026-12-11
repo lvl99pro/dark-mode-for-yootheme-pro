@@ -52,7 +52,11 @@ async main => {
     await page.goto(wp
       ? `${base}/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&section=styler&site=${site}`
       : `${base}/administrator/index.php?option=com_ajax&p=customizer&templateStyle=THEME_ID&format=html&section=styler&site=${site}`);
-    await page.waitForFunction(() => window.yootheme?.store?.defineStore?.('Styler')().style?.id, null, { timeout: 60000 });
+    // The style list loads after the current style: wait for both before picking another one.
+    await page.waitForFunction(() => {
+      const s = window.yootheme?.store?.defineStore?.('Styler')();
+      return s?.style?.id && s.styles?.length > 1;
+    }, null, { timeout: 60000 });
 
     // Another variant of the current style (a dark background when there is one), picked in the UI.
     const pick = await page.evaluate(() => {
