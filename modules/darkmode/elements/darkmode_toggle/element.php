@@ -11,7 +11,7 @@ use DarkMode\Runtime;
 return [
     'name' => 'darkmode_toggle',
     'title' => 'Color Scheme Toggle',
-    'group' => 'basic',
+    'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',
     'element' => true,

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
+  all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
+- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+  Joomla manifest, which showed no author before.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
