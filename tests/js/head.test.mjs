@@ -208,3 +208,16 @@ test('no transition with reduced motion, without browser support, or when the sc
   assert.equal(same.transitions.length, 0);
   assert.equal(same.attrs['data-color-scheme-pref'], 'light');
 });
+
+test('a newer choice wins over a pending transition (quick double click)', () => {
+  const r = run({ stored: 'light', viewTransitions: true });
+  r.window.darkmode.set('dark'); /* starts a cross-fade; the DOM is still light */
+  r.window.darkmode.set('auto'); /* OS light: must not apply now and then lose to the stale callback */
+  r.transitions.forEach((fn) => fn()); /* the browser runs every pending (or skipped) update callback */
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+  assert.equal(r.attrs['data-color-scheme-pref'], 'auto');
+  assert.equal(r.window.darkmode.scheme(), 'light');
+  const changes = r.events.filter((e) => e.type === 'darkmode:change');
+  assert.equal(changes.length, 1, 'one event, for the choice that stuck');
+  assert.deepEqual({ ...changes[0].detail }, { pref: 'auto', scheme: 'light' });
+});

@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A quick second click on the toggle while the cross-fade was still running could leave the page in the first choice's scheme until reload, with the toggle and `darkmode.scheme()` reporting the second one. Only the newest choice is applied and announced now.
 - **Lightweight mode:** the generated diff now keeps the source order of the alternate sheet. It used
   to move plain rules ahead of `@media` blocks and merge distant selectors, so a later rule could
   lose to an earlier one (hover, state and breakpoint colours differed from the full sheet).

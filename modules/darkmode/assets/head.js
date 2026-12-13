@@ -16,6 +16,7 @@
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var shown; /* scheme being shown, updated at once even while a transition is pending */
+  var last; /* the newest set() callback: an older one still pending does nothing */
 
   function pref() {
     try {
@@ -85,17 +86,19 @@
         if (p === 'auto') window.localStorage.removeItem(KEY);
         else window.localStorage.setItem(KEY, p);
       } catch (e) { /* not persisted; still applied for this page */ }
-      var scheme = (shown = resolve(p));
+      /* Compare with the scheme being shown, not the DOM: while a transition is pending the DOM
+       * still holds the old scheme. Only the newest callback applies, so a quick second click is
+       * never undone by a stale fade (the browser still runs a skipped transition's callback). */
       /* The event fires once the scheme is applied, so listeners read a consistent DOM. */
-      var done = function () {
-        apply(p);
-        d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+      var scheme = resolve(p), done = last = function () {
+        if (last === done) {
+          apply(p);
+          d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+        }
       };
-      if (d.startViewTransition && !(still && still.matches) && root.getAttribute('data-color-scheme') !== scheme) {
-        d.startViewTransition(done);
-      } else {
-        done();
-      }
+      /* First operand: compares with the old value and updates `shown` before any callback runs. */
+      if (shown !== (shown = scheme) && d.startViewTransition && !(still && still.matches)) d.startViewTransition(done);
+      else done();
       return scheme;
     }
   });
