@@ -1,7 +1,7 @@
 parameters:
     level: 8
-    # Analyse as the PHP 8.1 floor (composer.json "php": ">=8.1"): newer syntax or functions fail.
-    phpVersion: 80100
+    # Analyse as the PHP 8.3 floor (composer.json "php": ">=8.3"): newer syntax or functions fail.
+    phpVersion: 80300
     paths:
         - modules/darkmode/src
         - modules/darkmode/bootstrap.php

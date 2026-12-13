@@ -29,6 +29,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
 - `darkmode:change` now fires once the new scheme is applied (after the cross-fade starts its update),
   so listeners always read a DOM in the new scheme.
 

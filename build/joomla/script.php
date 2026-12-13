@@ -41,7 +41,7 @@ return new class () implements InstallerScriptInterface {
     }
 
     /**
-     * Refuses to install below the floor. The plugin's own code needs PHP 8.1 (enums, readonly) and
+     * Refuses to install below the floor. The plugin's own code targets PHP 8.3 and
      * would break every request with a parse error; this file keeps to syntax older PHP can read.
      */
     public function preflight(string $type, InstallerAdapter $adapter): bool
@@ -51,8 +51,8 @@ return new class () implements InstallerScriptInterface {
         }
 
         $problems = [];
-        if (PHP_VERSION_ID < 80100) {
-            $problems[] = 'PHP 8.1 or newer (this site runs ' . PHP_VERSION . ')';
+        if (PHP_VERSION_ID < 80300) {
+            $problems[] = 'PHP 8.3 or newer (this site runs ' . PHP_VERSION . ')';
         }
         if (version_compare(JVERSION, '5.0', '<')) {
             $problems[] = 'Joomla 5.0 or newer (this site runs ' . JVERSION . ')';
