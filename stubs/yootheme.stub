@@ -126,3 +126,12 @@ interface HtmlElement
 
     public function render(): string;
 }
+
+namespace YOOtheme\Theme\Widgets;
+
+/** WordPress only (theme-wordpress-widgets). Its public list of items per sidebar position. */
+class WidgetsListener
+{
+    /** @var array<string, list<object>> */
+    public array $widgets = [];
+}
