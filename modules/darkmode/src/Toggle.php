@@ -10,6 +10,8 @@ namespace DarkMode;
  *
  * - icon: one <button>; toggle.js cycles light → dark → auto and keeps aria-label current.
  * - segmented: role="radiogroup" with three role="radio" buttons, roving tabindex, arrow keys.
+ * - Without "Auto" ($auto false): only light and dark are offered; the toggle reflects the scheme
+ *   actually shown (a visitor who has not chosen yet still follows the operating system).
  */
 final class Toggle
 {
@@ -26,7 +28,14 @@ final class Toggle
         public readonly string $variant,
         public readonly bool $showLabels,
         public readonly array $labels,
+        public readonly bool $auto = true,
     ) {}
+
+    /** @return list<string> the preferences this toggle offers */
+    public function prefs(): array
+    {
+        return $this->auto ? self::PREFS : ['light', 'dark'];
+    }
 
     /** @param array<string, mixed> $props */
     public static function fromProps(array $props): self
@@ -42,6 +51,7 @@ final class Toggle
                 'dark' => $text('label_dark', 'Dark'),
                 'auto' => $text('label_auto', 'Auto'),
             ],
+            ($props['show_auto'] ?? true) !== false,
         );
     }
 
@@ -54,22 +64,23 @@ final class Toggle
     {
         // All three icons are present; CSS shows the one for html[data-color-scheme-pref].
         $icons = '';
-        foreach (self::PREFS as $pref) {
+        foreach ($this->prefs() as $pref) {
             $icons .= sprintf('<span class="darkmode-toggle__icon darkmode-toggle__icon--%s">%s</span>', $pref, self::ICONS[$pref]);
         }
 
         return sprintf(
-            '<button type="button" class="uk-icon-button darkmode-toggle__button" data-darkmode-cycle aria-label="%1$s" title="%1$s"%2$s>%3$s</button>',
+            '<button type="button" class="uk-icon-button darkmode-toggle__button" data-darkmode-cycle%4$s aria-label="%1$s" title="%1$s"%2$s>%3$s</button>',
             self::e($this->labels['group']),
             $this->labelData(),
             $icons,
+            $this->auto ? '' : ' data-darkmode-scheme-only',
         );
     }
 
     private function segmented(): string
     {
         $buttons = '';
-        foreach (self::PREFS as $i => $pref) {
+        foreach ($this->prefs() as $i => $pref) {
             $label = self::e($this->labels[$pref]);
             $buttons .= sprintf(
                 '<button type="button" role="radio" aria-checked="false" tabindex="%s" class="uk-button uk-button-default uk-button-small darkmode-toggle__option" data-darkmode-pref="%s"%s>%s%s</button>',
@@ -88,7 +99,7 @@ final class Toggle
     private function labelData(): string
     {
         $out = '';
-        foreach (['group', ...self::PREFS] as $key) {
+        foreach (['group', ...$this->prefs()] as $key) {
             $out .= sprintf(' data-label-%s="%s"', $key, self::e($this->labels[$key]));
         }
 

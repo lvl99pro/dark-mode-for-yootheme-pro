@@ -6,8 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Toggle element: **Offer Auto** setting (on by default). Off, the toggle offers light and dark only
+  and shows the scheme in use; visitors who have not chosen yet still follow their system.
+
 ### Changed
 
+- README: how to put the toggle in the header (desktop and mobile positions).
 - **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
 - **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the

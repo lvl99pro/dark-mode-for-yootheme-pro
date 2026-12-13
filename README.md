@@ -67,9 +67,18 @@ becomes the *light* mode.
 - a `darkmode:change` event on `document`, with `detail: {pref, scheme}`;
 - `html[data-color-scheme]` and `html[data-color-scheme-pref]` attributes for your own CSS.
 
-**Toggle element** ("Color Scheme Toggle", builder group *Basic*):
+**Toggle element** ("Color Scheme Toggle", builder group *Yoolab*):
 - **Icon button**, which cycles light → dark → auto;
 - **three buttons** (`role="radiogroup"`), which support the arrow keys.
+- **Offer Auto** (on by default): switch it off for a toggle with light and dark only. Visitors who
+  have not chosen yet still follow their operating system; the toggle then shows the scheme in use.
+
+**Toggle in the header:** put the element in a builder area of a header position.
+- WordPress: *Customizer → Layout → Widgets*, add a **Builder** widget to *Navbar* (or *Toolbar*,
+  *Header*) and place the Color Scheme Toggle inside it.
+- Joomla: create a **YOOtheme Builder** module in one of those positions with the toggle inside.
+- The mobile header uses its own positions (*Navbar Mobile*, *Header Mobile*): add a second
+  widget/module there, or the toggle does not show on phones. The toolbar is desktop-only.
 
 The labels are editable, which is how you translate them. The toggle is hidden on the site until an
 alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on

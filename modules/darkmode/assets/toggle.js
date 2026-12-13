@@ -8,6 +8,15 @@
   var toggles = document.querySelectorAll('[data-darkmode-toggle]');
   if (!api || !toggles.length) return;
 
+  // Toggles without "Auto" show and switch the scheme actually displayed.
+  function current(schemeOnly) {
+    return schemeOnly ? (api.scheme && api.scheme()) || 'light' : api.get();
+  }
+
+  function hasAuto(options) {
+    return options.some(function (o) { return o.getAttribute('data-darkmode-pref') === 'auto'; });
+  }
+
   function syncCycle(button, pref) {
     var label = (button.getAttribute('data-label-group') || '') + ': ' + (button.getAttribute('data-label-' + pref) || pref);
     button.setAttribute('aria-label', label);
@@ -24,11 +33,14 @@
   }
 
   function sync() {
-    var pref = api.get();
     toggles.forEach(function (toggle) {
       var cycle = toggle.querySelector('[data-darkmode-cycle]');
-      if (cycle) syncCycle(cycle, pref);
-      else syncGroup(toggle.querySelectorAll('[data-darkmode-pref]'), pref);
+      if (cycle) {
+        syncCycle(cycle, current(cycle.hasAttribute('data-darkmode-scheme-only')));
+      } else {
+        var options = Array.prototype.slice.call(toggle.querySelectorAll('[data-darkmode-pref]'));
+        syncGroup(options, current(!hasAuto(options)));
+      }
     });
   }
 
@@ -36,7 +48,8 @@
     var cycle = toggle.querySelector('[data-darkmode-cycle]');
     if (cycle) {
       cycle.addEventListener('click', function () {
-        api.set(ORDER[(ORDER.indexOf(api.get()) + 1) % ORDER.length]);
+        if (cycle.hasAttribute('data-darkmode-scheme-only')) api.set(current(true) === 'dark' ? 'light' : 'dark');
+        else api.set(ORDER[(ORDER.indexOf(api.get()) + 1) % ORDER.length]);
       });
     } else {
       var options = Array.prototype.slice.call(toggle.querySelectorAll('[data-darkmode-pref]'));
