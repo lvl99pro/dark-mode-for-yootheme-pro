@@ -4,9 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-13
 
-Prepares the WordPress plugin for the WordPress.org directory. Joomla is unchanged.
+Prepares the WordPress plugin for the WordPress.org directory. Upgrading keeps every stored setting,
+the captured or generated sheets and the per-element dark images. Joomla behaves the same.
+
+Tested with WordPress 7.2 and 6.4.7, Joomla 6.2.2, YOOtheme Pro 5.0.58, PHP 8.4.
 
 ### Changed
 
