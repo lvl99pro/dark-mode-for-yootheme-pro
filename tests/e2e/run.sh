@@ -117,6 +117,8 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     wp_fixture darkimages >/dev/null
     run darkimages.e2e.js wordpress-darkimages -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
+    wp_fixture header >/dev/null
+    run header.e2e.js wordpress-header -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#"
 fi
 
 if [[ "$target" == joomla || "$target" == all ]]; then
@@ -164,6 +166,8 @@ if [[ "$target" == joomla || "$target" == all ]]; then
     run darkimages.e2e.js joomla-darkimages -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
+    joomla_fixture header >/dev/null
+    run header.e2e.js joomla-header -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#"
 fi
 
 exit "$failed"

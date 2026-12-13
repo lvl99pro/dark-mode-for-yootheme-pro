@@ -120,8 +120,18 @@ tests/e2e/run.sh [wordpress|joomla|all]
       stays; the light files of swapped (lazy) images are never downloaded;
     - auto + OS light: no dark file is downloaded; switching to dark and back swaps live;
     - builder: editing the Image element shows *Dark Mode Image* right after *Image*, with its value.
+11. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
+    *Layout → Header* and *Layout → Mobile*), then `header.e2e.js` (9 checks):
+    - one toggle per header in the page; on desktop and at 390 px each sits in its header, laid out
+      as a navbar item, visible, with Auto offered; clicks cycle light > dark > auto (mobile: switch);
+    - with motion allowed, the switch runs through a view transition and `darkmode:change` fires
+      with the DOM already switched.
+    Every other fixture mode removes the header option again.
 
-### Joomla (111 checks)
+Browser contexts in `front`, `lightweight`, `darkimages` and `header` use reduced motion, so a
+switch applies synchronously and the checks can read the result right after a click.
+
+### Joomla (120 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -148,6 +158,8 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks), `contrast.e2e.js` (6 checks) and
   `darkimages.e2e.js` (16 checks): the same files as on WordPress, on the default template style (the
   contrast report is shown under the styles table; the test images go to `images/darkmode-e2e/`).
+- `joomla-fixtures.php header` + `header.e2e.js` (9 checks): the same file as on WordPress; the option
+  is written to the style's `config` param.
 
 ## Gaps
 

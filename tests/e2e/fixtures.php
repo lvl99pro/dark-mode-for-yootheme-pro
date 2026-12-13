@@ -6,6 +6,7 @@
 //   synthetic - reset, then capture a small synthetic alternate sheet through SheetStore
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
+//   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
 //   cleanup   - remove state, files and the toggle test page (leaves the sandbox as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
@@ -62,7 +63,7 @@ if ($mode !== 'cleanup') {
     }
 }
 
-if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages'], true)) {
+if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header'], true)) {
     $src = sys_get_temp_dir() . '/darkmode-e2e-' . bin2hex(random_bytes(4));
     mkdir($src);
     file_put_contents(
@@ -78,6 +79,18 @@ if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages'], true)) {
 
     unlink("{$src}/theme.{$themeId}.css");
     rmdir($src);
+}
+
+// Native header option: set only in header mode, removed by every other mode (YOOtheme's theme config).
+$config = json_decode((string) get_theme_mod('config', '{}'), true) ?: [];
+$before = $config;
+unset($config['header']['darkmode_toggle'], $config['header']['darkmode_toggle_no_auto'], $config['mobile']['header']['darkmode_toggle']);
+if ($mode === 'header') {
+    $config['header']['darkmode_toggle'] = 'navbar:end';
+    $config['mobile']['header']['darkmode_toggle'] = 'navbar-mobile:end';
+}
+if ($config !== $before) {
+    set_theme_mod('config', json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 }
 
 echo json_encode(['mode' => $mode, 'theme_id' => $themeId, 'state' => $platform->state($themeId)?->toArray()]), "\n";

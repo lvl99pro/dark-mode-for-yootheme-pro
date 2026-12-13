@@ -5,6 +5,7 @@
 //   synthetic - reset, then write a small synthetic alternate sheet and its state
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
+//   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
 //   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
 //               compiled sheet) and capture the synthetic sheet for that second style only
 //   cleanup   - remove files, state and the test article; check the plugin row in
@@ -100,7 +101,7 @@ $synthetic = static function (int $id, string $extra = '') use ($db, $p, $root):
     $stmt->execute();
 };
 
-if ($mode === 'synthetic' || $mode === 'darkimages') {
+if ($mode === 'synthetic' || $mode === 'darkimages' || $mode === 'header') {
     $synthetic($themeId);
 }
 
@@ -121,6 +122,23 @@ if ($mode === 'multistyle') {
     file_put_contents("{$root}/templates/yootheme/css/theme.{$secondId}.css", $css . "\n.uk-section-default{background:#fafafa}\n");
     @chown("{$root}/templates/yootheme/css/theme.{$secondId}.css", 'www-data');
     $synthetic($secondId);
+}
+
+// Native header option: set only in header mode, removed by every other mode (style params "config").
+$params = json_decode((string) $db->query("SELECT params FROM {$p}template_styles WHERE id = {$themeId}")->fetch_row()[0], true) ?: [];
+$config = json_decode((string) ($params['config'] ?? '{}'), true) ?: [];
+$before = $config;
+unset($config['header']['darkmode_toggle'], $config['header']['darkmode_toggle_no_auto'], $config['mobile']['header']['darkmode_toggle']);
+if ($mode === 'header') {
+    $config['header']['darkmode_toggle'] = 'navbar:end';
+    $config['mobile']['header']['darkmode_toggle'] = 'navbar-mobile:end';
+}
+if ($config !== $before) {
+    $params['config'] = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $json = json_encode($params, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $stmt = $db->prepare("UPDATE {$p}template_styles SET params = ? WHERE id = ?");
+    $stmt->bind_param('si', $json, $themeId);
+    $stmt->execute();
 }
 
 $extensionId = (int) $db->query("SELECT extension_id FROM {$p}extensions WHERE type = 'plugin' AND folder = 'system' AND element = 'darkmode'")->fetch_row()[0];

@@ -86,12 +86,16 @@
         else window.localStorage.setItem(KEY, p);
       } catch (e) { /* not persisted; still applied for this page */ }
       var scheme = (shown = resolve(p));
-      if (d.startViewTransition && !(still && still.matches) && root.getAttribute('data-color-scheme') !== scheme) {
-        d.startViewTransition(function () { apply(p); });
-      } else {
+      /* The event fires once the scheme is applied, so listeners read a consistent DOM. */
+      var done = function () {
         apply(p);
+        d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+      };
+      if (d.startViewTransition && !(still && still.matches) && root.getAttribute('data-color-scheme') !== scheme) {
+        d.startViewTransition(done);
+      } else {
+        done();
       }
-      d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
       return scheme;
     }
   });

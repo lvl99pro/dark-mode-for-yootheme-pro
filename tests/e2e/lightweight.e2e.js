@@ -28,7 +28,8 @@ async main => {
   }));
 
   async function scenario(options, fn) {
-    const ctx = await browser.newContext(options);
+    // Reduced motion: switches apply synchronously (no cross-fade); header.e2e.js covers the fade.
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', ...options });
     const p = await ctx.newPage();
     try { await fn(p); } finally { await ctx.close(); }
   }

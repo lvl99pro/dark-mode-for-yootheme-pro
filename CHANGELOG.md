@@ -18,7 +18,19 @@ All notable changes to this project are documented here. The format follows
   0.35 s through the View Transitions API. The first paint stays instant and flash-free; browsers
   without the API, and visitors who ask for reduced motion, keep the instant switch.
 
+### Fixed
+
+- **Lightweight mode:** the generated diff now keeps the source order of the alternate sheet. It used
+  to move plain rules ahead of `@media` blocks and merge distant selectors, so a later rule could
+  lose to an earlier one (hover, state and breakpoint colours differed from the full sheet).
+- **Joomla:** admin messages are escaped (they include the template style title); the header item is
+  added only to HTML documents, like YOOtheme's own; the installer refuses PHP < 8.1 or Joomla < 5.0
+  with a message instead of breaking the site with a parse error.
+
 ### Changed
+
+- `darkmode:change` now fires once the new scheme is applied (after the cross-fade starts its update),
+  so listeners always read a DOM in the new scheme.
 
 - README: how to put the toggle in the header (the new setting, or a widget/module for other variants).
 - **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where

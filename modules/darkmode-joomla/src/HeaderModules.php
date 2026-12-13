@@ -8,6 +8,8 @@ use DarkMode\Assets;
 use DarkMode\HeaderToggle;
 use DarkMode\Platform;
 use DarkMode\Runtime;
+use Joomla\CMS\Document\Document;
+use Joomla\CMS\Document\HtmlDocument;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
 
@@ -22,14 +24,20 @@ use function YOOtheme\app;
  */
 final class HeaderModules
 {
-    public function __construct(private readonly Config $config, private readonly Platform $platform) {}
+    public function __construct(
+        private readonly Config $config,
+        private readonly Platform $platform,
+        private readonly ?Document $document = null,
+    ) {}
 
     /**
      * @param object $event Joomla\CMS\Event\Module\AfterCleanModuleListEvent
      */
     public function handle($event): void
     {
+        // Same guard as YOOtheme's LoadModules: it only lays out modules for HTML pages.
         if ($this->config->get('app.isAdmin') || !$this->config->get('theme.active')
+            || !$this->document instanceof HtmlDocument
             || !method_exists($event, 'getModules') || !method_exists($event, 'setArgument')) {
             return;
         }

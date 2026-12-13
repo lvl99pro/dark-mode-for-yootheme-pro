@@ -181,13 +181,15 @@ test('a switch cross-fades through a view transition; the first paint does not',
 
   assert.equal(r.window.darkmode.set('dark'), 'dark');
   assert.equal(r.transitions.length, 1);
-  // The DOM changes inside the transition callback, but the API and the event already report the target.
+  // The DOM changes inside the transition callback; the API already reports the target.
+  const before = r.events.length;
   assert.equal(r.attrs['data-color-scheme'], 'light');
   assert.equal(r.window.darkmode.scheme(), 'dark');
-  assert.equal(r.events.at(-1).detail.scheme, 'dark');
+  assert.equal(r.events.length, before);
 
   r.transitions[0]();
   assert.equal(r.attrs['data-color-scheme'], 'dark');
+  assert.equal(r.events.at(-1).detail.scheme, 'dark'); // fired with the DOM change
   assert.equal(r.els['darkmode-alt'].media, 'all');
 });
 
