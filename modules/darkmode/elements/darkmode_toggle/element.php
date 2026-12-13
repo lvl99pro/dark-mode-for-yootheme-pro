@@ -8,6 +8,11 @@ use DarkMode\Assets;
 use DarkMode\Platform;
 use DarkMode\Runtime;
 
+// Loaded by YOOtheme inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
 return [
     'name' => 'darkmode_toggle',
     'title' => 'Color Scheme Toggle',

@@ -10,6 +10,14 @@ use DarkMode\Toggle;
 
 use function YOOtheme\app;
 
+// Loaded by YOOtheme inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
+// Variables below are local to YOOtheme's View::render() scope, not globals.
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
+
 $isCustomizer = (bool) app(YOOtheme\Config::class)->get('app.isCustomizer');
 $toggle = Toggle::fromProps($props);
 
@@ -25,4 +33,5 @@ $note = !empty($props['darkmode_inactive'])
     ? '<div class="uk-text-meta uk-margin-small-top">Capture an alternate scheme in the plugin settings: until then this toggle is hidden on the site.</div>'
     : '';
 
-echo $el($props, $attrs, $toggle->markup() . $note);
+// YOOtheme's element builder escapes attributes; Toggle::markup() escapes every value.
+echo $el($props, $attrs, $toggle->markup() . $note); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

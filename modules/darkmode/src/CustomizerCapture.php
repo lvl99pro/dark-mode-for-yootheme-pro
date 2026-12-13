@@ -193,7 +193,7 @@ final class CustomizerCapture
     /** Plain text, one line, at most 100 characters: it is shown back on the admin screens. */
     private static function label(mixed $value): string
     {
-        $label = trim((string) preg_replace('/\s+/', ' ', strip_tags(is_string($value) ? $value : '')));
+        $label = trim((string) preg_replace('/\s+/', ' ', strip_tags(is_string($value) ? $value : ''))); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- CMS-neutral core shared with Joomla
 
         return mb_substr($label, 0, 100);
     }

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds installable packages into dist/: darkmode-wordpress-<version>.zip and
 # darkmode-joomla-<version>.zip. Replaces the Starter Plugin's Taskfile (no go-task needed).
+# The WordPress zip installs into its wordpress.org slug folder (dark-mode-for-yootheme-pro; up to
+# 0.9.0 it was "darkmode"); the Joomla one into plugins/system/darkmode.
 #
 # Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
 set -euo pipefail
@@ -19,7 +21,9 @@ fi
 stage() {
     local cms="$1"
     shift
-    local dir="$dist/$cms/darkmode"
+    local folder=darkmode
+    [[ "$cms" == wordpress ]] && folder=dark-mode-for-yootheme-pro
+    local dir="$dist/$cms/$folder"
 
     rm -rf "$dir"
     mkdir -p "$dir/modules"
@@ -31,14 +35,15 @@ stage() {
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
         sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" "$file"
-    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' || true)
+    done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' --include='*.txt' || true)
 
     # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
     (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
         --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
-    rm "$dir/composer.json" "$dir/composer.lock"
+    # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
+    [[ "$cms" == wordpress ]] || rm "$dir/composer.json" "$dir/composer.lock"
 
-    (cd "$dist/$cms" && rm -f "$dist/darkmode-$cms-$version.zip" && zip -qr "$dist/darkmode-$cms-$version.zip" darkmode)
+    (cd "$dist/$cms" && rm -f "$dist/darkmode-$cms-$version.zip" && zip -qr "$dist/darkmode-$cms-$version.zip" "$folder")
     echo "build: $dist/darkmode-$cms-$version.zip"
 }
 

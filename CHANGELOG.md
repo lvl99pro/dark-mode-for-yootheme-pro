@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Prepares the WordPress plugin for the WordPress.org directory. Joomla is unchanged.
+
+### Changed
+
+- WordPress: the plugin folder and text domain are now `dark-mode-for-yootheme-pro` (was `darkmode`),
+  the WordPress.org slug. The zip names stay `darkmode-wordpress-<version>.zip`.
+- WordPress: ships a `readme.txt` (description, privacy, FAQ, upgrade notice) and the `composer.json`
+  that builds `vendor/`.
+
+### Migration
+
+- Install the new copy next to the old `darkmode` folder: while the old copy is active the new one stays
+  inactive and shows a notice. Deactivate and delete the old copy; deleting it keeps the stored settings
+  and the captured or generated sheets, which the new copy then uses.
+
+### Fixed
+
+- WordPress Plugin Check (2.2.0) passes with no errors: output escaped where it is printed, the
+  contrast switch read through `sanitize_key()`, translator comments, `wp_delete_file()` and prefixed
+  variables in the uninstaller, and a direct-access guard in every file YOOtheme loads.
+
 ## [0.9.0] - 2026-12-13
 
 Upgrading keeps every stored setting, the captured or generated sheets and the per-element dark

@@ -6,6 +6,10 @@ function wp_upload_dir(?string $time = null, bool $create_dir = true, bool $refr
 function set_url_scheme(string $url, ?string $scheme = null): string {}
 function get_option(string $option, mixed $default_value = false): mixed {}
 function update_option(string $option, mixed $value, ?bool $autoload = null): bool {}
+function get_site_option(string $option, mixed $default_value = false, bool $deprecated = true): mixed {}
+function is_multisite(): bool {}
+function add_action(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): true {}
+function wp_mkdir_p(string $target): bool {}
 function delete_option(string $option): bool {}
 function get_transient(string $transient): mixed {}
 function set_transient(string $transient, mixed $value, int $expiration = 0): bool {}

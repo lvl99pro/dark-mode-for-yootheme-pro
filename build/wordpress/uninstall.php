@@ -8,14 +8,13 @@ defined('WP_UNINSTALL_PLUGIN') || exit();
 
 delete_option('darkmode');
 
-$dir = wp_upload_dir(null, false)['basedir'] . '/darkmode';
+$darkmode_dir = wp_upload_dir(null, false)['basedir'] . '/darkmode';
 
 // Fixed file names written by SheetStore (theme.{id}.alt[.diff][.rtl].css); nothing else is removed.
-foreach (glob($dir . '/theme.*.alt*.css') ?: [] as $file) {
-    // nosemgrep: php.lang.security.unlink-use.unlink-use -- glob of a fixed pattern in the plugin's own directory
-    unlink($file);
+foreach (glob($darkmode_dir . '/theme.*.alt*.css') ?: [] as $darkmode_file) {
+    wp_delete_file($darkmode_file);
 }
 
-if (is_dir($dir) && !(new FilesystemIterator($dir))->valid()) {
-    rmdir($dir);
+if (is_dir($darkmode_dir) && !(new FilesystemIterator($darkmode_dir))->valid()) {
+    rmdir($darkmode_dir); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own, now empty, upload dir
 }
