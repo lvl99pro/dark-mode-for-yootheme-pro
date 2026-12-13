@@ -4,7 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-13
+
+Upgrading keeps every stored setting, the captured or generated sheets and the per-element dark
+images. The new header option starts hidden. Needs PHP 8.3 or newer (see Changed).
 
 ### Added
 
@@ -25,15 +28,14 @@ All notable changes to this project are documented here. The format follows
   to move plain rules ahead of `@media` blocks and merge distant selectors, so a later rule could
   lose to an earlier one (hover, state and breakpoint colours differed from the full sheet).
 - **Joomla:** admin messages are escaped (they include the template style title); the header item is
-  added only to HTML documents, like YOOtheme's own; the installer refuses PHP < 8.1 or Joomla < 5.0
-  with a message instead of breaking the site with a parse error.
+  added only to HTML documents, like YOOtheme's own; the installer refuses an unsupported PHP or
+  Joomla < 5.0 with a message instead of breaking the site with a parse error.
 
 ### Changed
 
 - **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
 - `darkmode:change` now fires once the new scheme is applied (after the cross-fade starts its update),
   so listeners always read a DOM in the new scheme.
-
 - README: how to put the toggle in the header (the new setting, or a widget/module for other variants).
 - **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
