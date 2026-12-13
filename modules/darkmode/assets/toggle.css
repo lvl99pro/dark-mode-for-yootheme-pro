@@ -17,3 +17,7 @@ html[data-color-scheme="dark"] [data-darkmode-scheme-only] .darkmode-toggle__ico
 .darkmode-toggle .darkmode-toggle__option { display: inline-flex; align-items: center; gap: 6px; }
 .darkmode-toggle__button:focus-visible,
 .darkmode-toggle__option:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Scheme switch cross-fade (head.js starts a view transition; the default 0.25s feels abrupt). */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease; }

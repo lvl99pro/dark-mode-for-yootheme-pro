@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   setting (Toolbar, Navbar, Header, Dialog; start or end), so the icon toggle goes in the header without
   a widget or module, laid out like YOOtheme's own header items. A **Light and dark only** checkbox drops
   the Auto state. WordPress and Joomla.
+- **Smooth switch:** changing the scheme (toggle, or the OS setting while on Auto) cross-fades over
+  0.35 s through the View Transitions API. The first paint stays instant and flash-free; browsers
+  without the API, and visitors who ask for reduced motion, keep the instant switch.
 
 ### Changed
 

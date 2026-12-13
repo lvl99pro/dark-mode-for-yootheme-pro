@@ -5,13 +5,17 @@
  * Lightweight mode (#darkmode-alt data-mode="diff"): the base sheet stays on, only the diff switches.
  * Dark images: <img>/<source> with data-darkmode-src / data-darkmode-srcset get those values while the
  * scheme is dark (light ones kept in data-darkmode-light-*). A MutationObserver swaps them as the parser
- * inserts them, before first paint. Without JavaScript the light image stays. */
+ * inserts them, before first paint. Without JavaScript the light image stays.
+ * Later switches (toggle, OS change in auto) cross-fade with the View Transitions API where supported
+ * and the visitor allows motion; elsewhere they stay instant. The first paint is never animated. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
   if (!base || !alt) return;
   var altScheme = alt.getAttribute('data-scheme'), diff = alt.getAttribute('data-mode') === 'diff';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var shown; /* scheme being shown, updated at once even while a transition is pending */
 
   function pref() {
     try {
@@ -22,8 +26,12 @@
     }
   }
 
+  function resolve(p) {
+    return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
+  }
+
   function apply(p) {
-    var scheme = p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
+    var scheme = resolve(p);
     var useAlt = scheme === altScheme;
     base.media = useAlt && !diff ? 'not all' : 'all';
     alt.media = useAlt ? 'all' : 'not all';
@@ -70,20 +78,25 @@
 
   var api = (window.darkmode = {
     get: pref,
-    scheme: function () { return root.getAttribute('data-color-scheme'); },
+    scheme: function () { return shown; },
     set: function (p) {
       if (p !== 'light' && p !== 'dark') p = 'auto';
       try {
         if (p === 'auto') window.localStorage.removeItem(KEY);
         else window.localStorage.setItem(KEY, p);
       } catch (e) { /* not persisted; still applied for this page */ }
-      var scheme = apply(p);
+      var scheme = (shown = resolve(p));
+      if (d.startViewTransition && !(still && still.matches) && root.getAttribute('data-color-scheme') !== scheme) {
+        d.startViewTransition(function () { apply(p); });
+      } else {
+        apply(p);
+      }
       d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
       return scheme;
     }
   });
 
-  apply(pref());
+  shown = apply(pref());
 
   if (mq) {
     var onChange = function () { if (pref() === 'auto') api.set('auto'); };
