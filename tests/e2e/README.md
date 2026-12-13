@@ -29,6 +29,26 @@ docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml --p
 tests/e2e/run.sh [wordpress|joomla|all]
 ```
 
+**A WordPress of its own (:8081):** when the shared sandbox on :8080 is busy, `compose.wp-alt.yml`
+starts a second WordPress with separate volumes (project `darkmode-wp`) and `run.sh` targets it
+through environment variables:
+
+```bash
+C=(docker compose -p darkmode-wp -f ../page-builder/sandbox/docker-compose.yml -f tests/e2e/compose.wp-alt.yml)
+"${C[@]}" up -d wp-db wordpress
+"${C[@]}" --profile tools run --rm -T wp-cli wp core install --url=http://localhost:8081 \
+  --title="Dark Mode e2e" --admin_user=admin --admin_password=yootheme-local-123 \
+  --admin_email=admin@example.test --skip-email
+"${C[@]}" --profile tools run --rm -T wp-cli wp theme install /pkg/yootheme_wp.zip --force --activate
+"${C[@]}" --profile tools run --rm -T wp-cli wp rewrite structure '/%postname%/' --hard
+# copy dist/wordpress/darkmode into wp-content/plugins and activate it, then:
+DARKMODE_E2E_WP_PROJECT=darkmode-wp DARKMODE_E2E_WP_URL=http://localhost:8081 \
+  DARKMODE_E2E_WP_FILES=tests/e2e/compose.wp-alt.yml tests/e2e/run.sh wordpress
+```
+
+`DARKMODE_E2E_HEADED=1` shows the browser window. On a freshly installed site the first run can time
+out on the first login or the first customizer load; run it again.
+
 ## What runs
 
 1. `fixtures.php reset`: no state, plus a test page `darkmode-e2e-toggle` holding both toggle variants.
@@ -120,8 +140,20 @@ tests/e2e/run.sh [wordpress|joomla|all]
       stays; the light files of swapped (lazy) images are never downloaded;
     - auto + OS light: no dark file is downloaded; switching to dark and back swaps live;
     - builder: editing the Image element shows *Dark Mode Image* right after *Image*, with its value.
+11. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
+    *Layout → Header* and *Layout → Mobile*), then `header.e2e.js` (9 checks):
+    - one toggle per header in the page; on desktop and at 390 px each sits in its header, laid out
+      as a navbar item, visible, with Auto offered; clicks cycle light > dark > auto (mobile: switch);
+    - with motion allowed, the switch runs through a view transition and `darkmode:change` fires
+      with the DOM already switched.
+    Every other fixture mode removes the header option again.
 
-### Joomla (111 checks)
+WordPress total: 110 checks.
+
+Browser contexts in `front`, `lightweight`, `darkimages` and `header` use reduced motion, so a
+switch applies synchronously and the checks can read the result right after a click.
+
+### Joomla (120 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -148,6 +180,8 @@ tests/e2e/run.sh [wordpress|joomla|all]
 - `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks), `contrast.e2e.js` (6 checks) and
   `darkimages.e2e.js` (16 checks): the same files as on WordPress, on the default template style (the
   contrast report is shown under the styles table; the test images go to `images/darkmode-e2e/`).
+- `joomla-fixtures.php header` + `header.e2e.js` (9 checks): the same file as on WordPress; the option
+  is written to the style's `config` param.
 
 ## Gaps
 

@@ -98,6 +98,11 @@ namespace Joomla\CMS\Form {
     }
 }
 
+namespace Joomla\CMS\Document {
+    class Document {}
+    class HtmlDocument extends Document {}
+}
+
 namespace Joomla\CMS\Session {
     class Session
     {

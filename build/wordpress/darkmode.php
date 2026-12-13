@@ -3,10 +3,12 @@
  * Plugin Name: Dark Mode for YOOtheme Pro
  * Description: Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.
  * Version: {{VERSION}}
+ * Author: Lucas C.S.
+ * Author URI: https://github.com/lucascouts
  * License: MIT
  * Text Domain: darkmode
  * Requires at least: 6.4
- * Requires PHP: 8.1
+ * Requires PHP: 8.3
  */
 
 defined('ABSPATH') || exit();

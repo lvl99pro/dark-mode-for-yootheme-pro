@@ -8,9 +8,16 @@ html:not([data-color-scheme-pref]) .darkmode-toggle__icon--auto,
 html[data-color-scheme-pref="auto"] .darkmode-toggle__icon--auto,
 html[data-color-scheme-pref="light"] .darkmode-toggle__icon--light,
 html[data-color-scheme-pref="dark"] .darkmode-toggle__icon--dark { display: block; }
+/* Without "Auto" (no auto icon is rendered): the icon of the scheme shown. */
+html:not([data-color-scheme="dark"]) [data-darkmode-scheme-only] .darkmode-toggle__icon--light,
+html[data-color-scheme="dark"] [data-darkmode-scheme-only] .darkmode-toggle__icon--dark { display: block; }
 
 /* Three buttons. Two classes so the rule beats .uk-button whatever the stylesheet order
    (Joomla loads this file before the theme sheet, WordPress after). */
 .darkmode-toggle .darkmode-toggle__option { display: inline-flex; align-items: center; gap: 6px; }
 .darkmode-toggle__button:focus-visible,
 .darkmode-toggle__option:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Scheme switch cross-fade (head.js starts a view transition; the default 0.25s feels abrupt). */
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease; }

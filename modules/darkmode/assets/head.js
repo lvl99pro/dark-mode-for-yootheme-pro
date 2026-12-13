@@ -5,13 +5,18 @@
  * Lightweight mode (#darkmode-alt data-mode="diff"): the base sheet stays on, only the diff switches.
  * Dark images: <img>/<source> with data-darkmode-src / data-darkmode-srcset get those values while the
  * scheme is dark (light ones kept in data-darkmode-light-*). A MutationObserver swaps them as the parser
- * inserts them, before first paint. Without JavaScript the light image stays. */
+ * inserts them, before first paint. Without JavaScript the light image stays.
+ * Later switches (toggle, OS change in auto) cross-fade with the View Transitions API where supported
+ * and the visitor allows motion; elsewhere they stay instant. The first paint is never animated. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
   if (!base || !alt) return;
   var altScheme = alt.getAttribute('data-scheme'), diff = alt.getAttribute('data-mode') === 'diff';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var shown; /* scheme being shown, updated at once even while a transition is pending */
+  var last; /* the newest set() callback: an older one still pending does nothing */
 
   function pref() {
     try {
@@ -22,8 +27,12 @@
     }
   }
 
+  function resolve(p) {
+    return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
+  }
+
   function apply(p) {
-    var scheme = p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
+    var scheme = resolve(p);
     var useAlt = scheme === altScheme;
     base.media = useAlt && !diff ? 'not all' : 'all';
     alt.media = useAlt ? 'all' : 'not all';
@@ -70,20 +79,31 @@
 
   var api = (window.darkmode = {
     get: pref,
-    scheme: function () { return root.getAttribute('data-color-scheme'); },
+    scheme: function () { return shown; },
     set: function (p) {
       if (p !== 'light' && p !== 'dark') p = 'auto';
       try {
         if (p === 'auto') window.localStorage.removeItem(KEY);
         else window.localStorage.setItem(KEY, p);
       } catch (e) { /* not persisted; still applied for this page */ }
-      var scheme = apply(p);
-      d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+      /* Compare with the scheme being shown, not the DOM: while a transition is pending the DOM
+       * still holds the old scheme. Only the newest callback applies, so a quick second click is
+       * never undone by a stale fade (the browser still runs a skipped transition's callback). */
+      /* The event fires once the scheme is applied, so listeners read a consistent DOM. */
+      var scheme = resolve(p), done = last = function () {
+        if (last === done) {
+          apply(p);
+          d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+        }
+      };
+      /* First operand: compares with the old value and updates `shown` before any callback runs. */
+      if (shown !== (shown = scheme) && d.startViewTransition && !(still && still.matches)) d.startViewTransition(done);
+      else done();
       return scheme;
     }
   });
 
-  apply(pref());
+  shown = apply(pref());
 
   if (mq) {
     var onChange = function () { if (pref() === 'auto') api.set('auto'); };

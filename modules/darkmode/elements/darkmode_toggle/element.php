@@ -11,7 +11,7 @@ use DarkMode\Runtime;
 return [
     'name' => 'darkmode_toggle',
     'title' => 'Color Scheme Toggle',
-    'group' => 'basic',
+    'group' => 'yoolab',
     'icon' => '${url:images/icon.svg}',
     'iconSmall' => '${url:images/iconSmall.svg}',
     'element' => true,
@@ -19,6 +19,7 @@ return [
     'defaults' => [
         'variant' => 'icon',
         'show_labels' => true,
+        'show_auto' => true,
         'label_group' => 'Color scheme',
         'label_light' => 'Light',
         'label_dark' => 'Dark',
@@ -54,7 +55,7 @@ return [
     'fields' => [
         'variant' => [
             'label' => 'Style',
-            'description' => 'An icon button that cycles light → dark → auto, or three buttons side by side.',
+            'description' => 'An icon button that cycles through the schemes, or buttons side by side.',
             'type' => 'select',
             'options' => [
                 'Icon button' => 'icon',
@@ -68,6 +69,12 @@ return [
             'text' => 'Show labels',
             'enable' => 'variant == "segmented"',
         ],
+        'show_auto' => [
+            'label' => 'Auto',
+            'description' => '"Auto" follows the visitor\'s operating system setting. Without it the toggle offers light and dark only; visitors who have not chosen yet still follow their system.',
+            'type' => 'checkbox',
+            'text' => 'Offer Auto',
+        ],
         'label_group' => [
             'label' => 'Accessible name',
             'description' => 'Announced by screen readers, for example "Color scheme".',
@@ -77,6 +84,7 @@ return [
         'label_auto' => [
             'label' => 'Auto label',
             'description' => '"Auto" follows the visitor\'s operating system setting.',
+            'enable' => 'show_auto',
         ],
         // Standard builder fields, as in YOOtheme's own elements (spacing, alignment, visibility…).
         'position' => '${builder.position}',
@@ -115,7 +123,7 @@ return [
                             'label' => 'Toggle',
                             'type' => 'group',
                             'divider' => true,
-                            'fields' => ['variant', 'show_labels'],
+                            'fields' => ['variant', 'show_auto', 'show_labels'],
                         ],
                         [
                             'label' => 'General',

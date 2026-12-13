@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.8.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0.
+- **Status:** 0.9.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0, PHP 8.3+.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -67,9 +67,21 @@ becomes the *light* mode.
 - a `darkmode:change` event on `document`, with `detail: {pref, scheme}`;
 - `html[data-color-scheme]` and `html[data-color-scheme-pref]` attributes for your own CSS.
 
-**Toggle element** ("Color Scheme Toggle", builder group *Basic*):
+**Toggle element** ("Color Scheme Toggle", builder group *Yoolab*):
 - **Icon button**, which cycles light → dark → auto;
 - **three buttons** (`role="radiogroup"`), which support the arrow keys.
+- **Offer Auto** (on by default): switch it off for a toggle with light and dark only. Visitors who
+  have not chosen yet still follow their operating system; the toggle then shows the scheme in use.
+
+**Toggle in the header:** *Customizer → Layout → Header* has a **Color Scheme Toggle** setting, right
+after the social icons. Pick a position (Toolbar, Navbar, Header or Dialog, start or end) and the icon
+toggle is added there like YOOtheme's own header items. *Layout → Mobile* has the same setting for the
+mobile header, which uses its own positions (the toolbar is desktop-only). Tick **Light and dark only
+(no Auto)** to drop the Auto state from both. Works on WordPress and Joomla.
+
+For another variant (segmented, with labels), put the element in a builder area instead: on WordPress
+a **Builder** widget (*Customizer → Layout → Widgets*), on Joomla a **YOOtheme Builder** module, in a
+header position — and a second one in a mobile position.
 
 The labels are editable, which is how you translate them. The toggle is hidden on the site until an
 alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on
@@ -113,7 +125,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.8.0      # -> dist/darkmode-{wordpress,joomla}-0.8.0.zip + SHA256SUMS
+bin/build.sh all 0.9.0      # -> dist/darkmode-{wordpress,joomla}-0.9.0.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 

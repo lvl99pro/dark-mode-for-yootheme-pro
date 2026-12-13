@@ -10,4 +10,9 @@ return [
     'services' => [
         Platform::class => JoomlaPlatform::class,
     ],
+
+    'actions' => [
+        // Native header option: before YOOtheme's own LoadModules (-10); Joomla actions run higher first.
+        'onAfterCleanModuleList' => [HeaderModules::class => ['@handle', 0]],
+    ],
 ];

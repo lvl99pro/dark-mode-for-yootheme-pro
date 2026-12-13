@@ -4,6 +4,44 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-13
+
+Upgrading keeps every stored setting, the captured or generated sheets and the per-element dark
+images. The new header option starts hidden. Needs PHP 8.3 or newer (see Changed).
+
+### Added
+
+- Toggle element: **Offer Auto** setting (on by default). Off, the toggle offers light and dark only
+  and shows the scheme in use; visitors who have not chosen yet still follow their system.
+- **Header option:** *Layout → Header* and *Layout → Mobile* get a **Color Scheme Toggle** position
+  setting (Toolbar, Navbar, Header, Dialog; start or end), so the icon toggle goes in the header without
+  a widget or module, laid out like YOOtheme's own header items. A **Light and dark only** checkbox drops
+  the Auto state. WordPress and Joomla.
+- **Smooth switch:** changing the scheme (toggle, or the OS setting while on Auto) cross-fades over
+  0.35 s through the View Transitions API. The first paint stays instant and flash-free; browsers
+  without the API, and visitors who ask for reduced motion, keep the instant switch.
+
+### Fixed
+
+- A quick second click on the toggle while the cross-fade was still running could leave the page in the first choice's scheme until reload, with the toggle and `darkmode.scheme()` reporting the second one. Only the newest choice is applied and announced now.
+- **Lightweight mode:** the generated diff now keeps the source order of the alternate sheet. It used
+  to move plain rules ahead of `@media` blocks and merge distant selectors, so a later rule could
+  lose to an earlier one (hover, state and breakpoint colours differed from the full sheet).
+- **Joomla:** admin messages are escaped (they include the template style title); the header item is
+  added only to HTML documents, like YOOtheme's own; the installer refuses an unsupported PHP or
+  Joomla < 5.0 with a message instead of breaking the site with a parse error.
+
+### Changed
+
+- **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
+- `darkmode:change` now fires once the new scheme is applied (after the cross-fade starts its update),
+  so listeners always read a DOM in the new scheme.
+- README: how to put the toggle in the header (the new setting, or a widget/module for other variants).
+- **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
+  all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
+- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+  Joomla manifest, which showed no author before.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

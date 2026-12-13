@@ -18,7 +18,11 @@ return [
     'events' => [
         // After YOOtheme's LoadThemeHead (-10), which registers style:theme.
         'theme.head' => [Listener\LoadHead::class => ['@handle', -20]],
-        'customizer.init' => [CustomizerCapture::class => '@handle'],
+        'customizer.init' => [
+            CustomizerCapture::class => '@handle',
+            // After YOOtheme's LoadCustomizerData (0), which loads the Header and Mobile panels.
+            Listener\LoadHeaderFields::class => ['@handle', -5],
+        ],
         // Per-element dark images; both listeners are no-ops below YOOtheme Pro 5.0.53.
         'builder.type' => [Listener\LoadDarkImages::class => '@type'],
         // Before YOOtheme's own image listeners (30…0), so the final markup comes back to us.

@@ -1,0 +1,12 @@
+# Second, isolated WordPress for the Dark Mode e2e — NOT for production.
+# Overlay on page-builder/sandbox/docker-compose.yml; use with its own project name so the volumes
+# (and the site) are separate from the shared sandbox on :8080:
+#   docker compose -p darkmode-wp -f ../page-builder/sandbox/docker-compose.yml \
+#     -f tests/e2e/compose.wp-alt.yml up -d wp-db wordpress
+# Then: DARKMODE_E2E_WP_PROJECT=darkmode-wp DARKMODE_E2E_WP_URL=http://localhost:8081 \
+#       DARKMODE_E2E_WP_FILES=tests/e2e/compose.wp-alt.yml tests/e2e/run.sh wordpress
+# Deviation from the shared sandbox: only the published port differs (127.0.0.1:8081). Start only the
+# WordPress services; the Joomla ones in the base file are not needed here.
+services:
+  wordpress:
+    ports: !override ["127.0.0.1:8081:80"]

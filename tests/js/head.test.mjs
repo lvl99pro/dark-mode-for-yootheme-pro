@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../modules/darkmode/assets/head.js', import.meta.url), 'utf8');
 
-function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false } = {}) {
+function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false, viewTransitions = false, reducedMotion = false } = {}) {
   const attrs = {};
   const events = [];
   const listeners = [];
@@ -27,11 +27,13 @@ function run({ base = 'light', stored = null, osDark = false, storageThrows = fa
     getElementById: (id) => els[id] ?? null,
     dispatchEvent: (e) => events.push(e),
   };
+  const transitions = [];
+  if (viewTransitions) document.startViewTransition = (fn) => { transitions.push(fn); };
   class CustomEvent { constructor(type, init) { this.type = type; this.detail = init.detail; } }
-  const window = { localStorage, matchMedia: () => mq };
+  const window = { localStorage, matchMedia: (q) => (q.includes('reduced-motion') ? { matches: reducedMotion } : mq) };
   window.window = window;
   vm.runInNewContext(source, { window, document, CustomEvent });
-  return { window, attrs, els, events, store, mq, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
+  return { window, attrs, els, events, store, mq, transitions, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
 }
 
 test('auto follows the OS (light base, OS dark -> alt sheet active)', () => {
@@ -170,4 +172,52 @@ test('dark images: a light <img> without srcset gets it removed again on the way
   r.window.darkmode.set('light');
   assert.equal('srcset' in img.a, false);
   assert.equal(img.a.src, '/a.svg');
+});
+
+test('a switch cross-fades through a view transition; the first paint does not', () => {
+  const r = run({ viewTransitions: true });
+  assert.equal(r.transitions.length, 0);
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+
+  assert.equal(r.window.darkmode.set('dark'), 'dark');
+  assert.equal(r.transitions.length, 1);
+  // The DOM changes inside the transition callback; the API already reports the target.
+  const before = r.events.length;
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+  assert.equal(r.window.darkmode.scheme(), 'dark');
+  assert.equal(r.events.length, before);
+
+  r.transitions[0]();
+  assert.equal(r.attrs['data-color-scheme'], 'dark');
+  assert.equal(r.events.at(-1).detail.scheme, 'dark'); // fired with the DOM change
+  assert.equal(r.els['darkmode-alt'].media, 'all');
+});
+
+test('no transition with reduced motion, without browser support, or when the scheme does not change', () => {
+  const still = run({ viewTransitions: true, reducedMotion: true });
+  still.window.darkmode.set('dark');
+  assert.equal(still.transitions.length, 0);
+  assert.equal(still.attrs['data-color-scheme'], 'dark');
+
+  const old = run();
+  old.window.darkmode.set('dark');
+  assert.equal(old.attrs['data-color-scheme'], 'dark');
+
+  const same = run({ viewTransitions: true, osDark: false });
+  same.window.darkmode.set('light'); // auto (light) -> light: same scheme, nothing to fade
+  assert.equal(same.transitions.length, 0);
+  assert.equal(same.attrs['data-color-scheme-pref'], 'light');
+});
+
+test('a newer choice wins over a pending transition (quick double click)', () => {
+  const r = run({ stored: 'light', viewTransitions: true });
+  r.window.darkmode.set('dark'); /* starts a cross-fade; the DOM is still light */
+  r.window.darkmode.set('auto'); /* OS light: must not apply now and then lose to the stale callback */
+  r.transitions.forEach((fn) => fn()); /* the browser runs every pending (or skipped) update callback */
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+  assert.equal(r.attrs['data-color-scheme-pref'], 'auto');
+  assert.equal(r.window.darkmode.scheme(), 'light');
+  const changes = r.events.filter((e) => e.type === 'darkmode:change');
+  assert.equal(changes.length, 1, 'one event, for the choice that stuck');
+  assert.deepEqual({ ...changes[0].detail }, { pref: 'auto', scheme: 'light' });
 });

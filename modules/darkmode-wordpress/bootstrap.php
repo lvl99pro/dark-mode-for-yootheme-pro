@@ -17,5 +17,11 @@ return [
         'admin_post_darkmode_generate' => [SettingsPage::class => '@generate'],
         'admin_post_darkmode_lightweight' => [SettingsPage::class => '@lightweight'],
         'admin_post_darkmode_remove' => [SettingsPage::class => '@remove'],
+        // Native header option: before YOOtheme's own dynamic_sidebar_after listener (10).
+        'dynamic_sidebar_after' => [HeaderItem::class => ['@append', 9]],
+    ],
+
+    'filters' => [
+        'is_active_sidebar' => [HeaderItem::class => ['@isActive', 10, 2]],
     ],
 ];

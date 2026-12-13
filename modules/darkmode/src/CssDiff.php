@@ -41,14 +41,16 @@ final class CssDiff
         $to = self::parse($alt);
         $colour = array_flip(self::COLOUR_PROPS);
 
-        /** @var array<string, array<string, list<array{string, string}>>> $emit ctx => selector => decls */
+        // Source order of the alternate sheet is kept: later rules must still win over earlier ones
+        // of the same specificity (e.g. a plain rule after an @media block).
+        /** @var list<array{string, string, string, string}> $emit [ctx, selector, prop, value] */
         $emit = [];
         foreach ($to as $key => $value) {
             [$ctx, $selector, $prop] = explode(self::SEP, $key);
             if (!isset($colour[$prop]) || ($from[$key] ?? null) === $value) {
                 continue;
             }
-            $emit[$ctx][$selector][] = [$prop, $value];
+            $emit[] = [$ctx, $selector, $prop, $value];
         }
 
         if ($emit === []) {
@@ -60,7 +62,8 @@ final class CssDiff
     }
 
     /**
-     * @return array<string, string> "ctx \x01 selector \x01 property" => value (last one wins)
+     * @return array<string, string> "ctx \x01 selector \x01 property" => value. A repeated key takes the
+     *     value and the position of its last occurrence: that one wins in the cascade.
      */
     private static function parse(string $css): array
     {
@@ -102,6 +105,7 @@ final class CssDiff
                 self::splitTop($head, ','),
             ), static fn(string $s): bool => $s !== '');
 
+            $declarations = [];
             foreach (self::splitTop($body, ';') as $declaration) {
                 $colon = strpos($declaration, ':');
                 if ($colon === false) {
@@ -109,11 +113,16 @@ final class CssDiff
                 }
                 $prop = strtolower(trim(substr($declaration, 0, $colon)));
                 $value = trim(substr($declaration, $colon + 1));
-                if ($prop === '' || $value === '') {
-                    continue;
+                if ($prop !== '' && $value !== '') {
+                    $declarations[] = [$prop, $value];
                 }
-                foreach ($selectors as $selector) {
-                    $out[$context . self::SEP . $selector . self::SEP . $prop] = $value;
+            }
+            // Selector outer, declarations inner: one selector's declarations stay adjacent.
+            foreach ($selectors as $selector) {
+                foreach ($declarations as [$prop, $value]) {
+                    $key = $context . self::SEP . $selector . self::SEP . $prop;
+                    unset($out[$key]);
+                    $out[$key] = $value;
                 }
             }
         }
@@ -122,32 +131,50 @@ final class CssDiff
     }
 
     /**
-     * Serialises the rules under $scope, grouping identical declaration blocks to keep it small.
+     * Serialises the rules under $scope in source order. Only neighbours are merged (same selector,
+     * then identical blocks, then the same at-rule context), so no rule moves past another.
      *
-     * @param array<string, array<string, list<array{string, string}>>> $emit
+     * @param list<array{string, string, string, string}> $emit [ctx, selector, prop, value]
      */
     private static function render(array $emit, string $scope): string
     {
+        // 1. Adjacent declarations of one selector -> one rule.
+        $rules = [];
+        foreach ($emit as [$ctx, $selector, $prop, $value]) {
+            $last = array_key_last($rules);
+            if ($last !== null && $rules[$last]['ctx'] === $ctx && $rules[$last]['selector'] === $selector) {
+                $rules[$last]['decls'][] = $prop . ':' . $value;
+                continue;
+            }
+            $rules[] = ['ctx' => $ctx, 'selector' => $selector, 'decls' => [$prop . ':' . $value]];
+        }
+
+        // 2. Adjacent rules with the same block -> one selector list. A list is dropped whole when one
+        // member is unknown to the browser (::-moz-range-track in Chrome): vendor selectors stay alone.
+        $groups = [];
+        foreach ($rules as $rule) {
+            $body = implode(';', $rule['decls']);
+            $vendor = (bool) preg_match('/:-(?:moz|ms|webkit|o)-/', $rule['selector']);
+            $last = array_key_last($groups);
+            if ($last !== null && !$vendor && !$groups[$last]['vendor']
+                && $groups[$last]['ctx'] === $rule['ctx'] && $groups[$last]['body'] === $body) {
+                $groups[$last]['selectors'][] = self::scope($rule['selector'], $scope);
+                continue;
+            }
+            $groups[] = ['ctx' => $rule['ctx'], 'body' => $body, 'vendor' => $vendor, 'selectors' => [self::scope($rule['selector'], $scope)]];
+        }
+
+        // 3. Adjacent groups in the same context -> one at-rule block (nested contexts nest).
         $css = '';
-        foreach ($emit as $ctx => $bySelector) {
-            $groups = [];
-            foreach ($bySelector as $selector => $declarations) {
-                $body = implode(';', array_map(static fn(array $d): string => $d[0] . ':' . $d[1], $declarations));
-                // A selector list is dropped whole when one member is unknown to the browser
-                // (::-moz-range-track in Chrome), so vendor-prefixed selectors get their own rule.
-                $key = preg_match('/:-(?:moz|ms|webkit|o)-/', (string) $selector) ? $body . self::SEP . $selector : $body;
-                $groups[$key]['body'] = $body;
-                $groups[$key]['selectors'][] = self::scope((string) $selector, $scope);
-            }
-
+        $count = count($groups);
+        for ($g = 0; $g < $count; $g++) {
+            $ctx = $groups[$g]['ctx'];
             $block = '';
-            foreach ($groups as $group) {
-                $block .= implode(',', $group['selectors']) . '{' . $group['body'] . "}\n";
+            for (; $g < $count && $groups[$g]['ctx'] === $ctx; $g++) {
+                $block .= implode(',', $groups[$g]['selectors']) . '{' . $groups[$g]['body'] . "}\n";
             }
-
-            // Nested contexts (@supports inside @media) become nested blocks.
-            $contexts = $ctx === '' ? [] : explode("\x02", (string) $ctx);
-            foreach (array_reverse($contexts) as $at) {
+            $g--;
+            foreach (array_reverse($ctx === '' ? [] : explode("\x02", $ctx)) as $at) {
                 $block = $at . "{\n" . $block . "}\n";
             }
             $css .= $block;

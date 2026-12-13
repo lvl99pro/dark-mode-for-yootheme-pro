@@ -386,6 +386,25 @@ describe('HeadTags', function () {
 });
 
 describe('CssDiff', function () {
+    it('keeps the source order, so a later rule still beats an earlier @media one', function () {
+        $base = '.z{color:#fff}@media (min-width:1px){.a{color:#eee}}.a{color:#ddd}';
+        $alt = '.z{color:#000}@media (min-width:1px){.a{color:#222}}.a{color:#333}';
+        $css = CssDiff::build($base, $alt, Scheme::Dark);
+
+        expect(strpos($css, '@media'))->toBeLessThan(strpos($css, '.a{color:#333}'))
+            ->and(strpos($css, '.z{color:#000}'))->toBeLessThan(strpos($css, '@media'));
+    });
+
+    it('places a repeated declaration where it last occurs and merges only neighbours', function () {
+        $base = '.a{color:#111}.b{color:#111}.a{color:#111}.c{color:#111}';
+        $alt = '.a{color:#900}.b{color:#090}.a{color:#009}.c{color:#009}';
+        $css = CssDiff::build($base, $alt, Scheme::Dark);
+        $s = 'html:not([data-color-scheme="light"]) ';
+
+        expect($css)->toContain($s . '.b{color:#090}' . "\n" . $s . '.a,' . $s . '.c{color:#009}')
+            ->and($css)->not->toContain('#900');
+    });
+
     it('keeps only changed colour declarations, scoped under the alternate scheme', function () {
         $base = ".a{color:#000;margin:0}\n.b{background:#fff}\nhtml{color:#111}\n:root{--uk-inverse:dark}";
         $alt = ".a{color:#fff;margin:4px}\n.b{background:#fff}\nhtml{color:#eee}\n:root{--uk-inverse:light}\n.c{border-color:red}";

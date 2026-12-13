@@ -48,6 +48,19 @@ describe('Toggle', function () {
             ->and($html)->toContain('>Claro</span>');
     });
 
+    it('offers light and dark only when Auto is switched off', function () {
+        $icon = Toggle::fromProps(['show_auto' => false])->markup();
+        $group = Toggle::fromProps(['variant' => 'segmented', 'show_auto' => false])->markup();
+
+        expect($icon)->toContain('data-darkmode-scheme-only')
+            ->and($icon)->not->toContain('darkmode-toggle__icon--auto')
+            ->and($icon)->not->toContain('data-label-auto')
+            ->and(substr_count($icon, 'darkmode-toggle__icon--'))->toBe(2)
+            ->and(substr_count($group, 'role="radio"'))->toBe(2)
+            ->and($group)->not->toContain('data-darkmode-pref="auto"')
+            ->and(Toggle::fromProps([])->markup())->not->toContain('data-darkmode-scheme-only');
+    });
+
     it('treats unknown variants as the icon button', function () {
         expect(Toggle::fromProps(['variant' => 'bogus'])->variant)->toBe('icon');
     });

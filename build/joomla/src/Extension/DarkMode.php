@@ -64,7 +64,8 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
 
         [$type, $message] = (new Admin(new JoomlaPlatform()))->handle($action, is_array($bases) ? ($bases[$id] ?? null) : null);
 
-        $app->enqueueMessage($message, $type);
+        // Joomla prints system messages as HTML; messages carry style titles and exception texts.
+        $app->enqueueMessage(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'), $type);
         $extensionId = (int) $input->post->getInt('extension_id', 0) ?: (int) $input->get->getInt('extension_id', 0);
         $app->redirect(Uri::base() . 'index.php?option=com_plugins&view=plugin&layout=edit&extension_id=' . ($extensionId ?: Admin::extensionId()));
     }
