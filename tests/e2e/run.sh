@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Runs the browser checks against the local sandbox (page-builder/sandbox):
 #   WordPress http://localhost:8080 and Joomla http://localhost:8090.
+# Another WordPress (e.g. tests/e2e/compose.wp-alt.yml on :8081): DARKMODE_E2E_WP_URL,
+# DARKMODE_E2E_WP_PROJECT and DARKMODE_E2E_WP_FILES (extra compose files, colon-separated).
+# DARKMODE_E2E_HEADED=1 opens the browser in a visible window.
 # Prerequisite: plugin built, copied and active on each CMS (see tests/e2e/README.md).
 # Uses its own headless playwright-cli session and closes only that session.
 # Leaves the sandbox clean: state, files and test pages are removed at the end.
@@ -13,12 +16,21 @@ target="${1:-all}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
 session="darkmode-e2e"
 compose=(docker compose -p yootheme-lab -f "$root/../page-builder/sandbox/docker-compose.yml")
+wp_url="${DARKMODE_E2E_WP_URL:-http://localhost:8080}"
+wp_compose=(docker compose -p "${DARKMODE_E2E_WP_PROJECT:-yootheme-lab}" -f "$root/../page-builder/sandbox/docker-compose.yml")
+if [[ -n "${DARKMODE_E2E_WP_FILES:-}" ]]; then
+    IFS=: read -r -a wp_files <<<"$DARKMODE_E2E_WP_FILES"
+    for f in "${wp_files[@]}"; do
+        [[ "$f" = /* ]] || f="$root/$f"
+        wp_compose+=(-f "$f")
+    done
+fi
 work="$(mktemp -d)"
 failed=0
 
 container() {
     local cid
-    cid="$("${compose[@]}" ps -q "$1")"
+    if [[ "$1" == wordpress ]]; then cid="$("${wp_compose[@]}" ps -q "$1")"; else cid="$("${compose[@]}" ps -q "$1")"; fi
     if [[ -z "$cid" ]]; then
         echo "e2e: sandbox $1 container is not running" >&2
         exit 2
@@ -29,7 +41,7 @@ container() {
 # WordPress fixtures run through wp-cli (it only shares /var/www/html with the wordpress container).
 wp_fixture() {
     docker cp "$root/tests/e2e/fixtures.php" "$wp_cid":/var/www/html/darkmode-fixtures.php
-    "${compose[@]}" --profile tools run --rm -T wp-cli wp eval-file /var/www/html/darkmode-fixtures.php "$1" 2>/dev/null | tail -1
+    "${wp_compose[@]}" --profile tools run --rm -T wp-cli wp eval-file /var/www/html/darkmode-fixtures.php "$1" 2>/dev/null | tail -1
     docker exec "$wp_cid" rm -f /var/www/html/darkmode-fixtures.php
 }
 
@@ -91,34 +103,36 @@ fi
 # The nearest .playwright/ scopes the session to this repository (never shared with other projects).
 mkdir -p "$root/.playwright"
 cd "$root"
-taskset -c 0-7 "$cli" -s="$session" open about:blank >/dev/null
+headed=()
+[[ "${DARKMODE_E2E_HEADED:-}" == 1 ]] && headed=(--headed)
+taskset -c 0-7 "$cli" -s="$session" open "${headed[@]}" about:blank >/dev/null
 
 if [[ "$target" == wordpress || "$target" == all ]]; then
     wp_cid="$(container wordpress)"
     wp_toggle='/?pagename=darkmode-e2e-toggle'
     wp_fixture reset >/dev/null
-    run admin.e2e.js wordpress-admin -e "s#TOGGLE_URL#${wp_toggle}#"
+    run admin.e2e.js wordpress-admin -e "s#TOGGLE_URL#${wp_toggle}#" -e "s#'http://localhost:8080'#'${wp_url}'#"
     wp_fixture synthetic >/dev/null
-    run front.e2e.js wordpress-front -e "s#TOGGLE_URL#${wp_toggle}#" -e "s#AXE_PATH#$(sed_value "$axe")#"
-    run builder.e2e.js wordpress-builder -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run front.e2e.js wordpress-front -e "s#TOGGLE_URL#${wp_toggle}#" -e "s#'http://localhost:8080'#'${wp_url}'#" -e "s#AXE_PATH#$(sed_value "$axe")#"
+    run builder.e2e.js wordpress-builder -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture synthetic >/dev/null
-    run lightweight.e2e.js wordpress-lightweight -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run lightweight.e2e.js wordpress-lightweight -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture reset >/dev/null
-    run customizer.e2e.js wordpress-customizer -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run customizer.e2e.js wordpress-customizer -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture reset >/dev/null
-    run generate.e2e.js wordpress-generate -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run generate.e2e.js wordpress-generate -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture lowcontrast >/dev/null
-    run contrast.e2e.js wordpress-contrast -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run contrast.e2e.js wordpress-contrast -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture darkimages >/dev/null
-    run darkimages.e2e.js wordpress-darkimages -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#" \
+    run darkimages.e2e.js wordpress-darkimages -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#" \
         -e "s#TOGGLE_URL#${wp_toggle}#"
     wp_fixture header >/dev/null
-    run header.e2e.js wordpress-header -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#http://localhost:8080#"
+    run header.e2e.js wordpress-header -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#"
 fi
 
 if [[ "$target" == joomla || "$target" == all ]]; then
