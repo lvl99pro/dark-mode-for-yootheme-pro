@@ -73,12 +73,15 @@ becomes the *light* mode.
 - **Offer Auto** (on by default): switch it off for a toggle with light and dark only. Visitors who
   have not chosen yet still follow their operating system; the toggle then shows the scheme in use.
 
-**Toggle in the header:** put the element in a builder area of a header position.
-- WordPress: *Customizer → Layout → Widgets*, add a **Builder** widget to *Navbar* (or *Toolbar*,
-  *Header*) and place the Color Scheme Toggle inside it.
-- Joomla: create a **YOOtheme Builder** module in one of those positions with the toggle inside.
-- The mobile header uses its own positions (*Navbar Mobile*, *Header Mobile*): add a second
-  widget/module there, or the toggle does not show on phones. The toolbar is desktop-only.
+**Toggle in the header:** *Customizer → Layout → Header* has a **Color Scheme Toggle** setting, right
+after the social icons. Pick a position (Toolbar, Navbar, Header or Dialog, start or end) and the icon
+toggle is added there like YOOtheme's own header items. *Layout → Mobile* has the same setting for the
+mobile header, which uses its own positions (the toolbar is desktop-only). Tick **Light and dark only
+(no Auto)** to drop the Auto state from both. Works on WordPress and Joomla.
+
+For another variant (segmented, with labels), put the element in a builder area instead: on WordPress
+a **Builder** widget (*Customizer → Layout → Widgets*), on Joomla a **YOOtheme Builder** module, in a
+header position — and a second one in a mobile position.
 
 The labels are editable, which is how you translate them. The toggle is hidden on the site until an
 alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on

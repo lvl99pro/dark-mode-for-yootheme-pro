@@ -76,15 +76,11 @@ final class HeaderItem
         );
     }
 
-    /**
-     * null = do not render (no alternate scheme on the site); otherwise whether the toggle is
-     * visible right away (customizer preview) or revealed by toggle.js (site).
-     */
     private function live(): ?bool
     {
-        $customizer = (bool) $this->config->get('app.isCustomizer');
-        $active = Runtime::activeState($this->platform, (int) $this->config->get('theme.id')) !== null;
-
-        return $active || $customizer ? $customizer : null;
+        return HeaderToggle::visibility(
+            Runtime::activeState($this->platform, (int) $this->config->get('theme.id')) !== null,
+            (bool) $this->config->get('app.isCustomizer'),
+        );
     }
 }

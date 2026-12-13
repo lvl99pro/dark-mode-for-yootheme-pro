@@ -127,6 +127,33 @@ final class HeaderToggle
     }
 
     /**
+     * Every configured placement, desktop first (Joomla walks the config, WordPress asks per sidebar).
+     *
+     * @return list<array{0: string, 1: 'start'|'end'}> [position, edge]
+     */
+    public static function placements(mixed $desktop, mixed $mobile): array
+    {
+        $out = [];
+        foreach ([$desktop, $mobile] as $value) {
+            $position = is_string($value) ? explode(':', $value, 2)[0] : '';
+            if ($position !== '' && ($edge = self::placement($position, $value, null)) !== null) {
+                $out[] = [$position, $edge];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * null = render nothing (no alternate scheme and not in the customizer); otherwise whether the
+     * toggle is visible right away (customizer preview) or revealed by toggle.js (site).
+     */
+    public static function visibility(bool $active, bool $customizer): ?bool
+    {
+        return $active || $customizer ? $customizer : null;
+    }
+
+    /**
      * The toggle markup for a header item. Hidden on the site until toggle.js runs (as the element).
      */
     public static function markup(mixed $noAuto, bool $visible): string

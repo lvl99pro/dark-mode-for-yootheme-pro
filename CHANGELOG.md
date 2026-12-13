@@ -10,10 +10,14 @@ All notable changes to this project are documented here. The format follows
 
 - Toggle element: **Offer Auto** setting (on by default). Off, the toggle offers light and dark only
   and shows the scheme in use; visitors who have not chosen yet still follow their system.
+- **Header option:** *Layout → Header* and *Layout → Mobile* get a **Color Scheme Toggle** position
+  setting (Toolbar, Navbar, Header, Dialog; start or end), so the icon toggle goes in the header without
+  a widget or module, laid out like YOOtheme's own header items. A **Light and dark only** checkbox drops
+  the Auto state. WordPress and Joomla.
 
 ### Changed
 
-- README: how to put the toggle in the header (desktop and mobile positions).
+- README: how to put the toggle in the header (the new setting, or a widget/module for other variants).
 - **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
 - **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the

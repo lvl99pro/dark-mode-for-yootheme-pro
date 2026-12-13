@@ -38,6 +38,19 @@ describe('HeaderToggle', function () {
             ->and(HeaderToggle::placement('navbar', null, null))->toBeNull();
     });
 
+    it('lists every configured placement, desktop first', function () {
+        expect(HeaderToggle::placements('toolbar-right:start', 'navbar-mobile:end'))->toBe([['toolbar-right', 'start'], ['navbar-mobile', 'end']])
+            ->and(HeaderToggle::placements('', null))->toBe([])
+            ->and(HeaderToggle::placements('navbar', 'navbar:middle'))->toBe([]);
+    });
+
+    it('renders only with an alternate scheme or in the customizer, visible right away only there', function () {
+        expect(HeaderToggle::visibility(false, false))->toBeNull()
+            ->and(HeaderToggle::visibility(true, false))->toBeFalse()
+            ->and(HeaderToggle::visibility(false, true))->toBeTrue()
+            ->and(HeaderToggle::visibility(true, true))->toBeTrue();
+    });
+
     it('renders a hidden icon toggle, with or without Auto', function () {
         $default = HeaderToggle::markup(null, false);
         $noAuto = HeaderToggle::markup(true, true);
