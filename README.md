@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.9.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.10.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0, PHP 8.3+.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -125,7 +125,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.9.0      # -> dist/darkmode-{wordpress,joomla}-0.9.0.zip + SHA256SUMS
+bin/build.sh all 0.10.0      # -> dist/darkmode-{wordpress,joomla}-0.10.0.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 
@@ -145,7 +145,7 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 | `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
-| `build/wordpress/darkmode.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
+| `build/wordpress/dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
 | `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
 | `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
 | `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |

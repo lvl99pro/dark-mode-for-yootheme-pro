@@ -16,10 +16,10 @@ npm ci
 # 1. Build the plugin, copy it into the sandbox, and activate it.
 bin/build.sh all 0.8.0
 cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
-docker cp dist/wordpress/darkmode "$cid":/var/www/html/wp-content/plugins/darkmode
-docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/darkmode
+docker cp dist/wordpress/dark-mode-for-yootheme-pro "$cid":/var/www/html/wp-content/plugins/dark-mode-for-yootheme-pro
+docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/dark-mode-for-yootheme-pro
 docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml --profile tools \
-  run --rm -T wp-cli wp plugin activate darkmode
+  run --rm -T wp-cli wp plugin activate dark-mode-for-yootheme-pro
 
 # Joomla: copy dist/joomla/darkmode to plugins/system/darkmode, then
 #   php cli/joomla.php extension:discover && php cli/joomla.php extension:discover:install --eid=<id>
@@ -41,7 +41,7 @@ C=(docker compose -p darkmode-wp -f ../page-builder/sandbox/docker-compose.yml -
   --admin_email=admin@example.test --skip-email
 "${C[@]}" --profile tools run --rm -T wp-cli wp theme install /pkg/yootheme_wp.zip --force --activate
 "${C[@]}" --profile tools run --rm -T wp-cli wp rewrite structure '/%postname%/' --hard
-# copy dist/wordpress/darkmode into wp-content/plugins and activate it, then:
+# copy dist/wordpress/dark-mode-for-yootheme-pro into wp-content/plugins and activate it, then:
 DARKMODE_E2E_WP_PROJECT=darkmode-wp DARKMODE_E2E_WP_URL=http://localhost:8081 \
   DARKMODE_E2E_WP_FILES=tests/e2e/compose.wp-alt.yml tests/e2e/run.sh wordpress
 ```

@@ -25,7 +25,7 @@ final class SheetValidator
         }
 
         if (strlen($css) > self::MAX_BYTES) {
-            throw new InvalidSheet(sprintf('The stylesheet is larger than %d bytes.', self::MAX_BYTES));
+            throw new InvalidSheet(sprintf('The stylesheet is larger than %d bytes.', self::MAX_BYTES)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
 
         if (!str_starts_with($css, self::HEADER)) {

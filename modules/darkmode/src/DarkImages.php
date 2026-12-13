@@ -232,7 +232,8 @@ final class DarkImages
             return $node;
         }
 
-        if (array_is_list($node) && in_array('image', $node, true)) {
+        // Not array_is_list(): Plugin Check reads it as the WordPress 6.5 polyfill and the floor is 6.4.
+        if ($node !== [] && array_keys($node) === range(0, count($node) - 1) && in_array('image', $node, true)) {
             $out = [];
             foreach ($node as $item) {
                 $out[] = $item;

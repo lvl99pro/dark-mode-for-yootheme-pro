@@ -6,6 +6,11 @@ namespace DarkMode\Wordpress;
 
 use DarkMode\Platform;
 
+// Loaded by YOOtheme inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
 return [
     'services' => [
         Platform::class => WordpressPlatform::class,

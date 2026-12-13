@@ -8,6 +8,11 @@ use YOOtheme\Builder;
 use YOOtheme\Path;
 use YOOtheme\View;
 
+// Loaded by YOOtheme inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
 return [
     'routes' => [
         ['post', '/darkmode/capture', [CustomizerCapture::class, 'capture']],

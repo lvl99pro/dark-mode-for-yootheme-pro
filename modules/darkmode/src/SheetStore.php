@@ -200,7 +200,7 @@ final class SheetStore
             $this->writeAtomic($this->altPath($themeId, true), CssUrls::absolutize($rtl, $this->themeCssUrl));
         } elseif (is_file($this->altPath($themeId, true))) {
             // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
-            unlink($this->altPath($themeId, true));
+            unlink($this->altPath($themeId, true)); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- CMS-neutral core shared with Joomla; fixed file in the plugin's own upload dir
         }
 
         $hash = hash('sha256', $css);
@@ -215,7 +215,7 @@ final class SheetStore
             $path = $this->altPath($themeId, $rtl);
             if (is_file($path)) {
                 // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
-                unlink($path);
+                unlink($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- CMS-neutral core shared with Joomla; fixed file in the plugin's own upload dir
             }
         }
         $this->removeDiffs($themeId);
@@ -227,7 +227,7 @@ final class SheetStore
             $path = $this->diffPath($themeId, $rtl);
             if (is_file($path)) {
                 // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
-                unlink($path);
+                unlink($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- CMS-neutral core shared with Joomla; fixed file in the plugin's own upload dir
             }
         }
     }
@@ -242,12 +242,12 @@ final class SheetStore
     private function read(string $path): string
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw new InvalidSheet(sprintf('No compiled YOOtheme stylesheet at %s. Save a style in the customizer first.', basename($path)));
+            throw new InvalidSheet(sprintf('No compiled YOOtheme stylesheet at %s. Save a style in the customizer first.', basename($path))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
 
         $css = file_get_contents($path);
         if ($css === false) {
-            throw new InvalidSheet(sprintf('Unable to read %s.', basename($path)));
+            throw new InvalidSheet(sprintf('Unable to read %s.', basename($path))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
 
         return $css;
@@ -255,8 +255,8 @@ final class SheetStore
 
     private function ensureDir(): void
     {
-        if (!is_dir($this->storeDir) && !mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) {
-            throw new \RuntimeException(sprintf('Unable to create directory %s.', $this->storeDir));
+        if (!is_dir($this->storeDir) && !mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- CMS-neutral core shared with Joomla; the plugin's own upload dir
+            throw new \RuntimeException(sprintf('Unable to create directory %s.', $this->storeDir)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
     }
 
@@ -267,14 +267,14 @@ final class SheetStore
 
         if (file_put_contents($tmp, $contents) !== strlen($contents)) {
             // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
-            @unlink($tmp);
-            throw new \RuntimeException(sprintf('Unable to write %s.', basename($path)));
+            @unlink($tmp); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- CMS-neutral core shared with Joomla; fixed file in the plugin's own upload dir
+            throw new \RuntimeException(sprintf('Unable to write %s.', basename($path))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
 
-        if (!rename($tmp, $path)) {
+        if (!rename($tmp, $path)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- atomic replace: visitors never load a half-written sheet; WP_Filesystem::move() is not atomic
             // nosemgrep: php.lang.security.unlink-use.unlink-use -- int id + fixed name in the plugin's own directory
-            @unlink($tmp);
-            throw new \RuntimeException(sprintf('Unable to move %s into place.', basename($path)));
+            @unlink($tmp); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- CMS-neutral core shared with Joomla; fixed file in the plugin's own upload dir
+            throw new \RuntimeException(sprintf('Unable to move %s into place.', basename($path))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
     }
 }

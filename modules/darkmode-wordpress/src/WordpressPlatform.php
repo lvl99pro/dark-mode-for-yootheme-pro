@@ -60,6 +60,6 @@ final class WordpressPlatform implements Platform
 
     public function log(string $level, string $event, array $fields = []): void
     {
-        error_log((string) json_encode(['plugin' => 'darkmode', 'level' => $level, 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES));
+        error_log((string) json_encode(['plugin' => 'darkmode', 'level' => $level, 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- one structured JSON event per line, no secrets or personal data
     }
 }
