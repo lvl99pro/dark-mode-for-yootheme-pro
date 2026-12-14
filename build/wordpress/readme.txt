@@ -35,7 +35,17 @@ Source code, issue tracker and Joomla package: https://github.com/lvl99pro/dark-
 
 The plugin sets no cookies and sends nothing about visitors anywhere. The visitor's choice is stored in the browser (`localStorage`, key `darkmode`) and never sent to the server.
 
-When you capture a style that uses Google Fonts, the plugin downloads those fonts to your server once, the same way YOOtheme Pro does for your main style, so visitors load them from your site. If that download fails, the captured style keeps YOOtheme's link to Google Fonts and visitors' browsers then fetch the fonts from Google, as they would for the main style.
+== External services ==
+
+This plugin connects to one external service, only when an administrator captures a style, and never on visitors' page views.
+
+**Google Fonts** (Google LLC). When the style you capture in the customizer uses Google Fonts, the plugin downloads those font files to your server once (through YOOtheme Pro's own font loader, the same way YOOtheme Pro does when you save your main style), so visitors load them from your site.
+
+* What is sent: a request for the font CSS and files the style names (font families and weights), from your server to fonts.googleapis.com and fonts.gstatic.com, with your server's IP address. Nothing about your visitors or your content is sent.
+* When: only when an administrator clicks Capture for a style that uses Google Fonts.
+* If the download fails, the captured style keeps YOOtheme's link to Google Fonts, and visitors' browsers then fetch the fonts from Google, as they would for your main style.
+* Terms of service: https://developers.google.com/fonts/terms
+* Privacy policy: https://policies.google.com/privacy
 
 == Installation ==
 
@@ -65,6 +75,17 @@ Up to 0.9.0 the plugin installed into `wp-content/plugins/darkmode`. This versio
 Delete the older copy only while the new one is active: an inactive plugin does not run, so it cannot keep the data that the older copy's uninstaller removes. Deleting the new copy while the older one is still installed removes nothing.
 
 == Changelog ==
+
+= 0.10.2 =
+* Security: Joomla needs 5.4.12 or 6.2.2 or newer; the inline script carries a Content-Security-Policy nonce; posted customizer CSS is validated before the header is added; WordPress option and admin names use the `yoolab_darkmode` prefix (moved automatically).
+* Fixed: a choice made in one tab reaches the other open tabs; Joomla: two administrators saving at once no longer lose each other's settings.
+* Changed: INFO log events only while WP_DEBUG is on (or `YOOLAB_DARKMODE_LOG_LEVEL`).
+
+= 0.10.1 =
+* Fixed: no unstyled first paint when the saved choice differs from the system setting; safer migration from the old "darkmode" folder; multisite uninstall cleans every site; header toggle placement; lightweight mode refused when it would not be smaller.
+
+= 0.10.0 =
+* Changed: plugin folder and text domain are now `dark-mode-for-yootheme-pro`; readme for WordPress.org; Plugin Check passes.
 
 The full history is in CHANGELOG.md: https://github.com/lvl99pro/dark-mode-for-yootheme-pro/blob/main/CHANGELOG.md
 
