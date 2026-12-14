@@ -14,7 +14,7 @@ async main => {
 
   const wp = cms === 'wordpress';
   const adminPage = wp
-    ? `${base}/wp-admin/themes.php?page=darkmode`
+    ? `${base}/wp-admin/themes.php?page=yoolab-darkmode`
     : `${base}/administrator/index.php?option=com_plugins&task=plugin.edit&extension_id=EXTENSION_ID`;
   const statusText = () => (wp ? page.locator('.wrap') : page.locator('[data-darkmode-styles] tr[data-style="THEME_ID"]')).innerText();
   const button = mode => (wp ? page.locator(`button[name="mode"][value="${mode}"]`) : page.locator(`button[value="${mode === 'diff' ? 'lightweight' : 'full'}:THEME_ID"]`));

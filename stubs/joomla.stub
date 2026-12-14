@@ -17,6 +17,8 @@ namespace Joomla\Database {
         public function order(string $columns): static;
         public function update(string $table): static;
         public function set(string $condition): static;
+        /** Binds by reference (Joomla\Database\QueryInterface::bind, ParameterType::STRING default). */
+        public function bind(string $key, mixed &$value, string $dataType = 'string'): static;
     }
 
     interface DatabaseInterface
@@ -27,6 +29,7 @@ namespace Joomla\Database {
         /** @return array<int, \stdClass> */
         public function loadObjectList(): array;
         public function execute(): bool;
+        public function getAffectedRows(): int;
         /** @param string|array<int, string> $name */
         public function quoteName(string|array $name): string;
         public function quote(string $text): string;

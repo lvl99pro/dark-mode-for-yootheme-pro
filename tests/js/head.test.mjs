@@ -57,11 +57,12 @@ function run({ base = 'light', stored = null, osDark = false, storageThrows = fa
     if (q === '(prefers-color-scheme: light)') return { matches: !mq.matches };
     return { matches: q === 'all' };
   };
-  const window = { localStorage, matchMedia };
+  const winListeners = {};
+  const window = { localStorage, matchMedia, addEventListener: (type, fn) => { winListeners[type] = fn; } };
   window.window = window;
   const setTimeout = (fn) => { timers.push(fn); return timers.length; };
   vm.runInNewContext(source, { window, document, CustomEvent, setTimeout, clearTimeout: () => {} });
-  return { window, attrs, els, events, store, mq, transitions, head, timers, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
+  return { window, attrs, els, events, store, mq, transitions, head, timers, winListeners, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
 }
 
 test('auto follows the OS (light base, OS dark -> alt sheet active)', () => {
@@ -149,19 +150,26 @@ function runImages({ osDark, stored = null, nodes }) {
   const link = (scheme) => ({ media: '', getAttribute: (n) => (n === 'data-mode' ? null : scheme) });
   const els = { 'darkmode-base': link('light'), 'darkmode-alt': link('dark') };
   let observer;
+  const state = { disconnected: false, ready: null };
   const root = {
     style: {},
     setAttribute: (k, v) => { attrs[k] = v; },
     getAttribute: (k) => attrs[k],
     querySelectorAll: () => nodes.filter((n) => n.matches()),
   };
-  const document = { documentElement: root, getElementById: (id) => els[id], dispatchEvent: () => {} };
-  class MutationObserver { constructor(fn) { observer = fn; } observe() {} }
+  const document = {
+    documentElement: root,
+    getElementById: (id) => els[id],
+    dispatchEvent: () => {},
+    addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') state.ready = fn; },
+    querySelector: () => nodes.find((n) => n.matches()) ?? null,
+  };
+  class MutationObserver { constructor(fn) { observer = fn; } observe() {} disconnect() { state.disconnected = true; } }
   const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
   const window = { localStorage, matchMedia: () => ({ matches: osDark, addEventListener() {} }), MutationObserver };
   window.window = window;
   vm.runInNewContext(source, { window, document, CustomEvent: class { constructor(t, i) { this.detail = i.detail; } } });
-  return { window, add: (node) => observer([{ addedNodes: [node] }]) };
+  return { window, state, add: (node) => observer([{ addedNodes: [node] }]) };
 }
 
 test('dark images: nodes parsed after the head script are swapped while dark', () => {
@@ -289,4 +297,27 @@ test('no hold when the media already matched, the sheet is loaded, in lightweigh
   const later = run({ osDark: false });
   later.window.darkmode.set('dark');
   assert.equal(later.head.length, 0);
+});
+
+test('another tab: a stored change is shown here without writing storage again', () => {
+  const r = run();
+  r.store.set('darkmode', 'dark');
+  r.winListeners.storage({ key: 'darkmode' });
+  assert.equal(r.attrs['data-color-scheme'], 'dark');
+  assert.equal(r.events.at(-1).type, 'darkmode:change');
+  r.store.delete('darkmode');
+  r.winListeners.storage({ key: null }); // localStorage.clear() in the other tab
+  assert.equal(r.attrs['data-color-scheme-pref'], 'auto');
+  const before = r.events.length;
+  r.winListeners.storage({ key: 'other' });
+  assert.equal(r.events.length, before);
+});
+
+test('dark images: the observer stops after parsing when the page has none, and keeps watching otherwise', () => {
+  const none = runImages({ osDark: true, nodes: [] });
+  none.state.ready();
+  assert.equal(none.state.disconnected, true);
+  const some = runImages({ osDark: true, nodes: [imgEl({ 'data-darkmode-src': 'd.jpg', src: 'l.jpg' })] });
+  some.state.ready();
+  assert.equal(some.state.disconnected, false);
 });

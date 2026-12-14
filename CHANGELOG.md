@@ -4,6 +4,51 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.2] - 2026-12-14
+
+Security, stability and performance follow-ups. Upgrading keeps every stored setting, the captured or
+generated sheets and the per-element dark images (the WordPress option moves to its new name by itself).
+
+Tested with WordPress 7.2 and 6.4.7, Joomla 6.2.2 and 5.4.12, YOOtheme Pro 5.0.58, PHP 8.4 and 8.3.
+
+### Security
+
+- Joomla: the installer refuses Joomla below 5.4.12 (5.x) or 6.2.2 (6.x), the releases that fixed the
+  critical 2026 core advisories (CVE-2026-123214, -127297, -129393, -133347).
+- The inline head script now carries a Content-Security-Policy nonce on WordPress (printed with
+  `wp_print_inline_script_tag()`, so CSP plugins that hook `wp_inline_script_attributes` add theirs);
+  Joomla already added its own through the Web Asset Manager.
+- Sheets posted from the customizer are validated before the server adds YOOtheme's header comment, so
+  that header no longer vouches for posted CSS; a posted body that already carries it is refused.
+- WordPress: generic names prefixed. The option is now `yoolab_darkmode` (moved from `darkmode` on first
+  use, only when it holds this plugin's state; another plugin's `darkmode` option is left alone), and the
+  settings page (`themes.php?page=yoolab-darkmode`), admin-post actions, nonces and transient use the
+  `yoolab_darkmode` prefix. The JavaScript API, the `darkmode:change` event and the visitor's
+  `localStorage` choice are unchanged.
+- Error texts shown to administrators no longer include the absolute upload path.
+- Composer refuses releases newer than 7 days (`config.policy.cooldown`).
+
+### Fixed
+
+- Joomla: two administrators capturing or removing at the same time no longer lose each other's state
+  (compare-and-swap write of `custom_data`, retried after a concurrent change).
+- A scheme chosen in one tab is shown in the site's other open tabs (`storage` event).
+- Dark images: the page-wide observer stops once the page is parsed when the page has no dark image.
+
+### Changed
+
+- WordPress logs: ERROR and WARN always, INFO only with `WP_DEBUG`; `YOOLAB_DARKMODE_LOG_LEVEL`
+  (`ERROR`, `WARN`, `INFO`, `OFF`) overrides it. One log writer instead of three copies (Joomla too).
+- CI also runs the unit suite on the PHP 8.3 floor (`bin/test-floor.sh`: the test tools resolved for 8.3
+  in a temporary copy; the lockfile stays on 8.4).
+
+### Added
+
+- Joomla: update notifications. The plugin now declares an update server, so Joomla lists new versions
+  under System → Update → Extensions and installs them from the GitHub release (checked with the
+  package's SHA-512). Sites on 0.10.1 or older install this version by hand once; later versions then
+  show up in Joomla's update list.
+
 ## [0.10.1] - 2026-12-13
 
 Fixes from the 0.10.0 technical and security review. Upgrading keeps every stored setting, the

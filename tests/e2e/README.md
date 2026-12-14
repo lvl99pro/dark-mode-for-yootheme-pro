@@ -46,6 +46,28 @@ DARKMODE_E2E_WP_PROJECT=darkmode-wp DARKMODE_E2E_WP_URL=http://localhost:8081 \
   DARKMODE_E2E_WP_FILES=tests/e2e/compose.wp-alt.yml tests/e2e/run.sh wordpress
 ```
 
+**Joomla 5.4 on PHP 8.3 (:8093):** the oldest Joomla and PHP the plugin supports.
+`compose.joomla54.yml` runs `joomla:5.4.12-php8.3-apache` with separate volumes (project
+`darkmode-j54`) and YOOtheme Pro 5.0.58:
+
+```bash
+C=(docker compose -p darkmode-j54 -f ../page-builder/sandbox/docker-compose.yml -f tests/e2e/compose.joomla54.yml)
+"${C[@]}" up -d joomla-db joomla
+docker exec -u www-data darkmode-j54-joomla-1 cp /pkg/yootheme_j.zip tmp/yootheme_j.zip
+docker exec -u www-data darkmode-j54-joomla-1 php cli/joomla.php extension:install --path=tmp/yootheme_j.zip
+# SQL, as page-builder/sandbox/setup.sh: make the YOOtheme style the default (home = 1) and give it a
+# title; disable the plugins System - Joomla Statistics and System - Guided Tours (their banners cover the
+# admin on a fresh site); copy templates/yootheme/css/theme.css to theme.<style id>.css (what YOOtheme
+# serves until the style is first saved in the customizer).
+# If the plugin install fails with 'Attempted to load class "YOOtheme"', delete
+# administrator/cache/autoload_psr4.php and install again. Then enable the plugin, and:
+DARKMODE_E2E_JOOMLA_PROJECT=darkmode-j54 DARKMODE_E2E_JOOMLA_URL=http://localhost:8093 \
+  DARKMODE_E2E_JOOMLA_FILES=tests/e2e/compose.joomla54.yml tests/e2e/run.sh joomla
+```
+
+Unit tests on PHP 8.3: `bin/test-floor.sh` (it needs a PHP 8.3 binary and Composer; the CI job
+"Unit tests on the PHP 8.3 floor" runs it).
+
 `DARKMODE_E2E_HEADED=1` shows the browser window. On a freshly installed site the first run can time
 out on the first login or the first customizer load; run it again.
 

@@ -3,6 +3,8 @@
 #   WordPress http://localhost:8080 and Joomla http://localhost:8090.
 # Another WordPress (e.g. tests/e2e/compose.wp-alt.yml on :8081): DARKMODE_E2E_WP_URL,
 # DARKMODE_E2E_WP_PROJECT and DARKMODE_E2E_WP_FILES (extra compose files, colon-separated).
+# Another Joomla (e.g. tests/e2e/compose.joomla54.yml on :8093): DARKMODE_E2E_JOOMLA_URL,
+# DARKMODE_E2E_JOOMLA_PROJECT and DARKMODE_E2E_JOOMLA_FILES, the same way.
 # DARKMODE_E2E_HEADED=1 opens the browser in a visible window.
 # Prerequisite: plugin built, copied and active on each CMS (see tests/e2e/README.md).
 # Uses its own headless playwright-cli session and closes only that session.
@@ -15,7 +17,6 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 target="${1:-all}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
 session="darkmode-e2e"
-compose=(docker compose -p yootheme-lab -f "$root/../page-builder/sandbox/docker-compose.yml")
 wp_url="${DARKMODE_E2E_WP_URL:-http://localhost:8080}"
 wp_compose=(docker compose -p "${DARKMODE_E2E_WP_PROJECT:-yootheme-lab}" -f "$root/../page-builder/sandbox/docker-compose.yml")
 if [[ -n "${DARKMODE_E2E_WP_FILES:-}" ]]; then
@@ -25,12 +26,21 @@ if [[ -n "${DARKMODE_E2E_WP_FILES:-}" ]]; then
         wp_compose+=(-f "$f")
     done
 fi
+j_url="${DARKMODE_E2E_JOOMLA_URL:-http://localhost:8090}"
+j_compose=(docker compose -p "${DARKMODE_E2E_JOOMLA_PROJECT:-yootheme-lab}" -f "$root/../page-builder/sandbox/docker-compose.yml")
+if [[ -n "${DARKMODE_E2E_JOOMLA_FILES:-}" ]]; then
+    IFS=: read -r -a j_files <<<"$DARKMODE_E2E_JOOMLA_FILES"
+    for f in "${j_files[@]}"; do
+        [[ "$f" = /* ]] || f="$root/$f"
+        j_compose+=(-f "$f")
+    done
+fi
 work="$(mktemp -d)"
 failed=0
 
 container() {
     local cid
-    if [[ "$1" == wordpress ]]; then cid="$("${wp_compose[@]}" ps -q "$1")"; else cid="$("${compose[@]}" ps -q "$1")"; fi
+    if [[ "$1" == wordpress ]]; then cid="$("${wp_compose[@]}" ps -q "$1")"; else cid="$("${j_compose[@]}" ps -q "$1")"; fi
     if [[ -z "$cid" ]]; then
         echo "e2e: sandbox $1 container is not running" >&2
         exit 2
@@ -135,53 +145,60 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     run header.e2e.js wordpress-header -e "s#'CMS'#'wordpress'#" -e "s#BASE_URL#${wp_url}#"
 fi
 
+# jrun: run() for a Joomla suite; checks written for :8090 point at $j_url.
+jrun() {
+    local file="$1" label="$2"
+    shift 2
+    run "$file" "$label" "$@" -e "s#http://localhost:8090#$(sed_value "$j_url")#g"
+}
+
 if [[ "$target" == joomla || "$target" == all ]]; then
     j_cid="$(container joomla)"
     info="$(joomla_fixture reset)"
-    run admin-joomla.e2e.js joomla-admin \
+    jrun admin-joomla.e2e.js joomla-admin \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture synthetic)"
-    run front.e2e.js joomla-front \
+    jrun front.e2e.js joomla-front \
         -e "s#'http://localhost:8080'#'http://localhost:8090'#" \
         -e "s#AXE_PATH#$(sed_value "$axe")#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
-    run builder.e2e.js joomla-builder -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun builder.e2e.js joomla-builder -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture lightweight)"
-    run lightweight.e2e.js joomla-lightweight -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun lightweight.e2e.js joomla-lightweight -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture multistyle)"
-    run multistyle-joomla.e2e.js joomla-multistyle \
+    jrun multistyle-joomla.e2e.js joomla-multistyle \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#SECOND_ID#$(json_field "$info" second_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture reset)"
-    run customizer.e2e.js joomla-customizer -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun customizer.e2e.js joomla-customizer -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture reset)"
-    run generate.e2e.js joomla-generate -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun generate.e2e.js joomla-generate -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture lowcontrast)"
-    run contrast.e2e.js joomla-contrast -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun contrast.e2e.js joomla-contrast -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     info="$(joomla_fixture darkimages)"
-    run darkimages.e2e.js joomla-darkimages -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#" \
+    jrun darkimages.e2e.js joomla-darkimages -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#" \
         -e "s#THEME_ID#$(json_field "$info" theme_id)#g" \
         -e "s#TOGGLE_URL#$(sed_value "$(json_field "$info" toggle_url)")#"
     joomla_fixture header >/dev/null
-    run header.e2e.js joomla-header -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#http://localhost:8090#"
+    jrun header.e2e.js joomla-header -e "s#'CMS'#'joomla'#" -e "s#BASE_URL#${j_url}#"
 fi
 
 exit "$failed"

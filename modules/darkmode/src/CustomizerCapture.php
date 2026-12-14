@@ -80,6 +80,12 @@ final class CustomizerCapture
             $base = Scheme::fromInput($request->getParam('base'));
             $style = self::label($request->getParam('style'));
 
+            // Validated before the header below exists, so that header never vouches for posted CSS.
+            SheetValidator::validatePosted($css);
+            if ($rtl !== null) {
+                SheetValidator::validatePosted($rtl);
+            }
+
             // As YOOtheme's StyleController does on save: Google Fonts become local files.
             $header = sprintf("/* YOOtheme Pro v%s compiled on %s (captured by Dark Mode) */\n", (string) $config->get('theme.version'), gmdate(DATE_W3C));
             $css = $header . self::localFonts($fonts, $css);

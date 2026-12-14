@@ -16,7 +16,12 @@ if (is_file(WP_PLUGIN_DIR . '/darkmode/darkmode.php')) {
 
 // A closure, not a named function: WP-CLI includes this file twice in one process.
 $darkmode_uninstall = static function (): void {
-    delete_option('darkmode');
+    delete_option('yoolab_darkmode');
+    // The 0.10.1 name, when it was never moved: only if it holds this plugin's state.
+    $darkmode_legacy = get_option('darkmode', null);
+    if (is_array($darkmode_legacy) && isset($darkmode_legacy['alt_hash'], $darkmode_legacy['theme_id'])) {
+        delete_option('darkmode');
+    }
 
     $dir = wp_upload_dir(null, false)['basedir'] . '/darkmode';
 

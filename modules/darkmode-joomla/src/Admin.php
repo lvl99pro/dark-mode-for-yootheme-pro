@@ -7,7 +7,6 @@ namespace DarkMode\Joomla;
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Log\Log;
 use Joomla\Database\DatabaseInterface;
 
 /**
@@ -78,9 +77,15 @@ final class Admin
         }
 
         if ($m[1] === 'remove') {
-            $this->platform->store()->clear($id);
-            $this->platform->clearState($id);
-            self::log(Log::INFO, 'removed', ['theme_id' => $id]);
+            try {
+                $this->platform->store()->clear($id);
+                $this->platform->clearState($id);
+            } catch (\RuntimeException $e) {
+                $this->platform->log('ERROR', 'remove_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+
+                return ['error', $e->getMessage()];
+            }
+            $this->platform->log('INFO', 'removed', ['theme_id' => $id]);
 
             return ['message', sprintf('Alternate scheme removed from "%s".', $styles[$id])];
         }
@@ -98,15 +103,15 @@ final class Admin
         try {
             $state = $this->platform->store()->capture($id, $scheme, $styles[$id], new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
             $this->platform->saveState($state);
-            self::log(Log::INFO, 'captured', ['theme_id' => $id, 'base' => $scheme->value, 'alt_hash' => $state->version()]);
+            $this->platform->log('INFO', 'captured', ['theme_id' => $id, 'base' => $scheme->value, 'alt_hash' => $state->version()]);
 
             return ['message', sprintf('%s scheme captured for "%s". Now switch the customizer back to your main style and save it.', ucfirst($state->alt()->value), $styles[$id])];
         } catch (InvalidSheet $e) {
-            self::log(Log::WARNING, 'capture_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('WARN', 'capture_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         } catch (\RuntimeException $e) {
-            self::log(Log::ERROR, 'capture_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('ERROR', 'capture_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         }
@@ -122,15 +127,15 @@ final class Admin
         try {
             $state = $this->platform->store()->generate($id, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
             $this->platform->saveState($state);
-            self::log(Log::INFO, 'generated', ['theme_id' => $id, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
+            $this->platform->log('INFO', 'generated', ['theme_id' => $id, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
 
             return ['message', sprintf('%s scheme generated from "%s". Check it on the site; capture a designed style any time to replace it.', ucfirst($state->alt()->value), $title)];
         } catch (InvalidSheet $e) {
-            self::log(Log::WARNING, 'generate_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('WARN', 'generate_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         } catch (\RuntimeException $e) {
-            self::log(Log::ERROR, 'generate_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('ERROR', 'generate_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         }
@@ -152,25 +157,19 @@ final class Admin
         try {
             $state = $on ? $store->buildDiff($state) : $store->dropDiff($state);
             $this->platform->saveState($state);
-            self::log(Log::INFO, $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $id, 'version' => $state->version()]);
+            $this->platform->log('INFO', $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $id, 'version' => $state->version()]);
 
             return ['message', $on
                 ? sprintf('Lightweight mode is on for "%s": the site now loads only the colour changes.', $title)
                 : sprintf('Lightweight mode is off for "%s": the site loads the full alternate sheet.', $title)];
         } catch (InvalidSheet $e) {
-            self::log(Log::WARNING, 'lightweight_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('WARN', 'lightweight_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         } catch (\RuntimeException $e) {
-            self::log(Log::ERROR, 'lightweight_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
+            $this->platform->log('ERROR', 'lightweight_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
             return ['error', $e->getMessage()];
         }
-    }
-
-    /** @param array<string, scalar|null> $fields */
-    private static function log(int $priority, string $event, array $fields): void
-    {
-        Log::add((string) json_encode(['plugin' => 'darkmode', 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES), $priority, 'darkmode');
     }
 }

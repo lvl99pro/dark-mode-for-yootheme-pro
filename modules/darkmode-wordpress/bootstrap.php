@@ -18,10 +18,12 @@ return [
 
     'actions' => [
         'admin_menu' => [SettingsPage::class => '@addMenu'],
-        'admin_post_darkmode_capture' => [SettingsPage::class => '@capture'],
-        'admin_post_darkmode_generate' => [SettingsPage::class => '@generate'],
-        'admin_post_darkmode_lightweight' => [SettingsPage::class => '@lightweight'],
-        'admin_post_darkmode_remove' => [SettingsPage::class => '@remove'],
+        'admin_post_yoolab_darkmode_capture' => [SettingsPage::class => '@capture'],
+        'admin_post_yoolab_darkmode_generate' => [SettingsPage::class => '@generate'],
+        'admin_post_yoolab_darkmode_lightweight' => [SettingsPage::class => '@lightweight'],
+        'admin_post_yoolab_darkmode_remove' => [SettingsPage::class => '@remove'],
+        // Inline head script with the CSP nonce hooks of WordPress (see HeadScript).
+        'wp_head' => [HeadScript::class => ['@print', 9]],
         // Native header option: before YOOtheme's own dynamic_sidebar_after listener (10).
         'dynamic_sidebar_after' => [HeaderItem::class => ['@append', 9]],
     ],

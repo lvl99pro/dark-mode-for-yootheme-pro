@@ -1,0 +1,17 @@
+# Joomla 5.4 + PHP 8.3 (the plugin's oldest supported Joomla and PHP) for the Dark Mode e2e — NOT for
+# production. Overlay on page-builder/sandbox/docker-compose.yml; use with its own project name so the
+# volumes (and the site) are separate from the shared sandbox on :8090:
+#   docker compose -p darkmode-j54 -f ../page-builder/sandbox/docker-compose.yml \
+#     -f tests/e2e/compose.joomla54.yml up -d joomla-db joomla
+# Then install YOOtheme Pro (tmp/yootheme_j.zip, as page-builder/sandbox/setup.sh does) and the plugin.
+#   DARKMODE_E2E_JOOMLA_PROJECT=darkmode-j54 DARKMODE_E2E_JOOMLA_URL=http://localhost:8093 \
+#   DARKMODE_E2E_JOOMLA_FILES=tests/e2e/compose.joomla54.yml tests/e2e/run.sh joomla
+# Deviations from the shared sandbox: Joomla 5.4.12 on PHP 8.3.37 instead of joomla:latest (6.x, PHP
+# 8.4), YOOtheme Pro 5.0.58, and the published port (127.0.0.1:8093). Start only the Joomla services.
+services:
+  joomla:
+    image: !override joomla:5.4.12-php8.3-apache@sha256:652bf5a6bd0f4788a009615498601b8ec9089eebce8c7af2fce883c7d3ce510d
+    ports: !override ["127.0.0.1:8093:80"]
+    volumes: !override
+      - joomla-html:/var/www/html
+      - ../../yootheme/yootheme_j_5.0.58.zip:/pkg/yootheme_j.zip:ro

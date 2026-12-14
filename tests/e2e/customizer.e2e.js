@@ -14,7 +14,7 @@ async main => {
   const page = await main.context().newPage();
 
   const adminPage = wp
-    ? `${base}/wp-admin/themes.php?page=darkmode`
+    ? `${base}/wp-admin/themes.php?page=yoolab-darkmode`
     : `${base}/administrator/index.php?option=com_plugins&task=plugin.edit&extension_id=EXTENSION_ID`;
   const link = (html, id) => (html.match(new RegExp(`<link[^>]*id="${id}"[^>]*>`)) || [''])[0];
   const href = tag => (tag.match(/href="([^"]+)"/) || [, ''])[1].replace(/&amp;/g, '&');

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+defined('YOOLAB_DARKMODE_LOG_LEVEL') || define('YOOLAB_DARKMODE_LOG_LEVEL', 'INFO'); // the migration tests read INFO events
+
 require_once __DIR__ . '/../Support/wp-doubles.php';
 
 use DarkMode\Wordpress\LegacyCopy;
@@ -30,8 +32,8 @@ function deleteOldCopy(bool $skipDelete = false, int $uninstallRuns = 1): void
 {
     for ($i = 0; $i < $uninstallRuns; ++$i) {
         wpDo('pre_uninstall_plugin', LegacyCopy::PLUGIN);
-        // The 0.9.0 uninstall.php: option and sheets removed.
-        delete_option(WordpressPlatform::OPTION);
+        // The 0.9.0 uninstall.php: its option (the old name) and the sheets removed.
+        delete_option(WordpressPlatform::LEGACY_OPTION);
         foreach (glob($GLOBALS['wp']['uploads'] . '/darkmode/*') ?: [] as $file) {
             unlink($file);
         }
@@ -50,6 +52,12 @@ function legacyDir(bool $present): void
     } elseif (is_file($dir . '/darkmode.php')) {
         unlink($dir . '/darkmode.php');
     }
+}
+
+/** PHPUnit 12 redirects error_log() once the test starts; point it at our file inside the test. */
+function logHere(string $file): void
+{
+    ini_set('error_log', $file);
 }
 
 function runUninstall(): void
@@ -80,6 +88,7 @@ it('detects the old copy as active on the site or network-wide', function () {
 });
 
 it('keeps the option and the sheets when the old copy is deleted', function () {
+    logHere($this->log);
     deleteOldCopy();
 
     expect(get_option(WordpressPlatform::OPTION))->toBe(['states' => ['1' => ['style' => 'fuse']]])
@@ -96,7 +105,7 @@ it('keeps the first copy when WP-CLI runs the uninstall twice', function () {
 
 it('puts the data back at shutdown when no deletion follows (--skip-delete)', function () {
     deleteOldCopy(skipDelete: true);
-    expect(get_option(WordpressPlatform::OPTION, null))->toBeNull();
+    expect(is_file($this->uploads . '/darkmode/theme.1.alt.css'))->toBeFalse();
 
     wpDo('shutdown');
 
@@ -105,6 +114,7 @@ it('puts the data back at shutdown when no deletion follows (--skip-delete)', fu
 });
 
 it('ignores other plugins and restores only once', function () {
+    logHere($this->log);
     wpDo('pre_uninstall_plugin', 'other/other.php');
     wpDo('deleted_plugin', 'other/other.php', true);
     expect((string) file_get_contents($this->log))->toBe('');
@@ -115,6 +125,7 @@ it('ignores other plugins and restores only once', function () {
 });
 
 it('logs an ERROR naming the files it could not write back', function () {
+    logHere($this->log);
     wpDo('pre_uninstall_plugin', LegacyCopy::PLUGIN);
     // The uploads dir becomes a file: nothing can be written there.
     array_map('unlink', glob($this->uploads . '/darkmode/*') ?: []);
@@ -158,4 +169,47 @@ it('uninstall cleans every site of a multisite network', function () {
         ->and(is_dir($this->uploads . '/darkmode'))->toBeFalse()
         ->and(is_dir($second . '/darkmode'))->toBeFalse()
         ->and($GLOBALS['wp']['blog'])->toBeNull();
+});
+
+function legacyState(): array
+{
+    return ['base' => 'light', 'theme_id' => 1, 'style' => 'fuse', 'captured_at' => '2026-12-01T00:00:00+00:00', 'alt_hash' => str_repeat('a', 64), 'base_hash_at_capture' => str_repeat('b', 64)];
+}
+
+it('moves a state stored under the 0.10.1 option name, once', function () {
+    logHere($this->log);
+    wpReset($this->uploads, ['options' => [WordpressPlatform::LEGACY_OPTION => legacyState()]]);
+
+    expect((new WordpressPlatform())->state(1)?->style)->toBe('fuse')
+        ->and(get_option(WordpressPlatform::OPTION))->toBe(legacyState())
+        ->and(get_option(WordpressPlatform::LEGACY_OPTION, null))->toBeNull()
+        ->and((string) file_get_contents($this->log))->toContain('"event":"option_renamed"');
+});
+
+it('leaves a "darkmode" option of another plugin alone and stores an empty marker', function () {
+    wpReset($this->uploads, ['options' => [WordpressPlatform::LEGACY_OPTION => 'someone else']]);
+
+    expect((new WordpressPlatform())->state(1))->toBeNull()
+        ->and(get_option(WordpressPlatform::LEGACY_OPTION))->toBe('someone else')
+        ->and(get_option(WordpressPlatform::OPTION))->toBe([]);
+});
+
+it('the old copy deleted before any request still keeps the state, under the new name', function () {
+    wpReset($this->uploads, ['options' => [WordpressPlatform::LEGACY_OPTION => legacyState()]]);
+    LegacyCopy::keepDataWhenDeleted(); // wpReset() dropped the hooks
+    deleteOldCopy();
+
+    expect(get_option(WordpressPlatform::OPTION))->toBe(legacyState())
+        ->and(get_option(WordpressPlatform::LEGACY_OPTION, null))->toBeNull()
+        ->and(is_file($this->uploads . '/darkmode/theme.1.alt.css'))->toBeTrue();
+});
+
+it('uninstall removes a never-moved old option only when it is this plugin\'s state', function () {
+    wpReset($this->uploads, ['options' => [WordpressPlatform::LEGACY_OPTION => legacyState()]]);
+    runUninstall();
+    expect(get_option(WordpressPlatform::LEGACY_OPTION, null))->toBeNull();
+
+    wpReset($this->uploads, ['options' => [WordpressPlatform::LEGACY_OPTION => 'someone else']]);
+    runUninstall();
+    expect(get_option(WordpressPlatform::LEGACY_OPTION))->toBe('someone else');
 });
