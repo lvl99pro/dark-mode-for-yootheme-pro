@@ -42,9 +42,50 @@ stage() {
         --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
     # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
     [[ "$cms" == wordpress ]] || rm "$dir/composer.json" "$dir/composer.lock"
+    [[ "$cms" == joomla ]] && relabel_gpl "$dir"
 
     (cd "$dist/$cms" && rm -f "$dist/darkmode-$cms-$version.zip" && zip -qr "$dist/darkmode-$cms-$version.zip" "$folder")
     echo "build: $dist/darkmode-$cms-$version.zip"
+}
+
+# relabel_gpl <dir>: the Joomla package is distributed under GPL-2.0-or-later, because the Joomla
+# Extensions Directory lists GPL extensions only (error codes LC4, PH1, PH3/XM1). The source stays
+# MIT, which allows redistribution under the GPL. GPL text (LICENSE.txt, from build/joomla/) instead
+# of the MIT LICENSE, a GPL notice in every PHP file we wrote (vendor/ is Composer's autoloader, MIT,
+# shipped with its own licence), the manifest <license> tag, and a NOTICE that says so.
+relabel_gpl() {
+    local dir="$1"
+    local notice='/**\n * Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Dark Mode for YOOtheme Pro contributors\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
+    local guard='^\\?defined\(.?_JEXEC.?\) or (die|exit);'
+    rm "$dir/LICENSE"
+    while IFS= read -r -d '' file; do
+        [[ "$(head -c 5 "$file")" == '<?php' ]] || { echo "build: $file does not start with <?php" >&2; exit 1; }
+        sed -i "1s|^<?php\$|<?php\n$notice|" "$file"
+        # JED rule PH2: a _JEXEC guard near the top of every PHP file. After the namespace (or the
+        # declare) line, because both must stay the file's first statements.
+        if ! grep -qE "$guard" "$file"; then
+            local after='^ \*/$'
+            if grep -q '^namespace [^;]*;$' "$file"; then after='^namespace [^;]*;$'
+            elif grep -q '^declare(strict_types=1);$' "$file"; then after='^declare(strict_types=1);$'
+            fi
+            sed -i "0,\\|$after|s||&\n\n\\\\defined('_JEXEC') or die;|" "$file"
+        fi
+        grep -qE "$guard" "$file" || { echo "build: no _JEXEC guard in $file" >&2; exit 1; }
+        grep -q '@license   GNU General Public License' "$file" || { echo "build: no GPL notice in $file" >&2; exit 1; }
+    done < <(find "$dir" -path "$dir/vendor" -prune -o -name '*.php' -print0)
+    sed -i 's|<license>MIT</license>|<license>GNU General Public License version 2 or later; see LICENSE.txt</license>|' "$dir/darkmode.xml"
+    grep -q '<license>GNU General Public License' "$dir/darkmode.xml" || { echo "build: manifest licence not relabelled" >&2; exit 1; }
+    {
+        echo 'Dark Mode for YOOtheme Pro (Joomla package)'
+        echo 'This package is distributed under the GNU General Public License, version 2 or later (see'
+        echo 'LICENSE.txt). Its source code is also available under the MIT License at'
+        echo 'https://github.com/lvl99pro/dark-mode-for-yootheme-pro.'
+        echo
+        echo 'vendor/composer: the Composer autoloader (https://getcomposer.org), MIT License, see'
+        echo 'vendor/composer/LICENSE.'
+        echo
+        sed -n '/^Third-party material/,$p' "$root/NOTICE"
+    } >"$dir/NOTICE"
 }
 
 # update_xml: the Joomla update feed for this version (manifest <updateservers>). Attach it to the

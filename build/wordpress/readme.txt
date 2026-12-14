@@ -76,6 +76,9 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 
 == Changelog ==
 
+= 0.10.3 =
+* Changed: Joomla package only (now GPL-2.0-or-later for the Joomla Extensions Directory). No change for WordPress.
+
 = 0.10.2 =
 * Security: Joomla needs 5.4.12 or 6.2.2 or newer; the inline script carries a Content-Security-Policy nonce; posted customizer CSS is validated before the header is added; WordPress option and admin names use the `yoolab_darkmode` prefix (moved automatically).
 * Fixed: a choice made in one tab reaches the other open tabs; Joomla: two administrators saving at once no longer lose each other's settings.

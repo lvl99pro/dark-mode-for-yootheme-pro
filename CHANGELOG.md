@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.3] - 2026-12-14
+
+Packaging release for the Joomla Extensions Directory. No code change; the WordPress package only
+changes its version.
+
+Tested with Joomla 5.4.12 (e2e 121/121 on the GPL package), JED Checker 3.3.0.
+
+### Changed
+
+- The Joomla package is now distributed under GPL-2.0-or-later, as the Joomla Extensions Directory
+  requires: GPL text (`LICENSE.txt`) and a GPL notice in every PHP file, added by `bin/build.sh`. The
+  source code and the WordPress package stay MIT.
+- Joomla package: every PHP file starts with a `_JEXEC` guard (JED rule PH2), and the manifest gains a
+  `<copyright>` tag. Verified with JED Checker 3.3.0: no errors.
+
 ## [0.10.2] - 2026-12-14
 
 Security, stability and performance follow-ups. Upgrading keeps every stored setting, the captured or

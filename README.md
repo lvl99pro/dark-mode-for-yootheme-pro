@@ -6,10 +6,10 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.10.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (tested on WordPress 7.2 and 6.4, Joomla 6.2 and 5.4), YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.10.3 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (tested on WordPress 7.2 and 6.4, Joomla 6.2 and 5.4), YOOtheme Pro 5.0, PHP 8.3+.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
-- **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
+- **Licence:** MIT; the Joomla package is distributed under GPL-2.0-or-later (see License). Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
   included; see `NOTICE`.
 
 ## How it works
@@ -169,3 +169,9 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICENSE`. Releases up
 to 0.7.0 were published under GPL-2.0-or-later and stay available under it. YOOtheme Pro is not
 included; see `NOTICE`.
+
+The Joomla package (`darkmode-joomla-<version>.zip`) is distributed under **GPL-2.0-or-later**, because
+the Joomla Extensions Directory lists GPL extensions only. The MIT License allows this: `bin/build.sh`
+swaps in the GPL text (`LICENSE.txt`), adds a GPL notice to every PHP file and sets the manifest
+`<license>`. The code is the same; take it from this repository under MIT, or from that package under
+the GPL.
