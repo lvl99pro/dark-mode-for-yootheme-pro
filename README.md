@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.10.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4+ (tested on WordPress 7.2 and 6.4, Joomla 6.2), YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.10.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (tested on WordPress 7.2 and 6.4, Joomla 6.2 and 5.4), YOOtheme Pro 5.0, PHP 8.3+.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -54,8 +54,12 @@ pages: images, gradients and colours set on single elements are not checked.
 The plugin then outputs both stylesheets in the page `<head>`:
 - Each stylesheet has a `media="(prefers-color-scheme: …)"` attribute, so "auto" follows the visitor's
   OS setting even without JavaScript.
-- A small inline script (1.8 KB, 0.75 KB gzip) placed right after the two links applies the visitor's saved choice
-  before the page body is parsed, so there is no flash.
+- A small inline script (about 4.2 KB, 1.6 KB gzip) placed right after the two links applies the visitor's saved
+  choice before the page body is parsed, so there is no flash. A choice made in one tab reaches the site's other
+  open tabs.
+- **Content-Security-Policy:** the inline script carries your CSP nonce. WordPress prints it with
+  `wp_print_inline_script_tag()`, so CSP plugins that hook `wp_inline_script_attributes` add their nonce;
+  Joomla adds its own nonce (System - HTTP Headers) through the Web Asset Manager.
 - The choice is stored in `localStorage['darkmode']` (`light`, `dark`, or absent for auto).
 - The HTML is the same for every visitor, so the plugin works with page caches and static export.
 
@@ -114,6 +118,15 @@ in a section that your main style renders as inverse (for example a Secondary se
 text), text, links and buttons can keep that inverse colour instead of the alternate style's accent.
 Use the full sheet if exact colours there matter. The settings page refuses lightweight mode when the colour sheet would not
 transfer less than the full one (compared gzip-compressed).
+
+**Logs** (one JSON event per line): WordPress writes ERROR and WARN to the PHP error log, and INFO
+events (capture, removal, migration) only while `WP_DEBUG` is on. Set
+`define('YOOLAB_DARKMODE_LOG_LEVEL', 'INFO');` (or `'WARN'`, `'ERROR'`, `'OFF'`) in `wp-config.php` to
+choose. Joomla logs to the `darkmode` category, which your Joomla log configuration routes.
+
+**Stored data:** WordPress keeps the state in the autoloaded option `yoolab_darkmode` (named `darkmode`
+up to 0.10.1; moved automatically on first use). Joomla keeps it in the plugin's own
+`#__extensions.custom_data`; two administrators saving at the same time never overwrite each other.
 
 **Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
 Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.

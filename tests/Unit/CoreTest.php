@@ -80,6 +80,17 @@ describe('SheetValidator', function () {
         'script tag' => [SHEET . '<SCRIPT>', 'markup'],
         'too large' => [SHEET . str_repeat(' ', SheetValidator::MAX_BYTES), 'larger than'],
     ]);
+
+    it('checks posted customizer CSS before any header is added', function (string $css, ?string $message) {
+        $check = fn() => SheetValidator::validatePosted($css);
+        $message === null ? expect($check)->not->toThrow(InvalidSheet::class) : expect($check)->toThrow(InvalidSheet::class, $message);
+    })->with([
+        'compiled body' => ['html{color:red}', null],
+        'blank' => ["  \n", 'empty'],
+        'forged header' => [SHEET, 'compiled-file header'],
+        'markup' => ['html{}</style><script>x()</script>', 'markup'],
+        'too large' => [str_repeat('a', SheetValidator::MAX_BYTES + 1), 'larger than'],
+    ]);
 });
 
 describe('State', function () {
@@ -404,8 +415,8 @@ describe('HeadTags', function () {
             ->and($js)->not->toContain('Dark Mode for YOOtheme Pro')
             ->and($js)->not->toContain('/*')
             ->and($js)->not->toContain("\n ")
-            // Inline on every page: keep it small (4 KB with the first-paint hold, about 1.5 KB gzip).
-            ->and(strlen($js))->toBeLessThan(4096);
+            // Inline on every page: keep it small (about 4.2 KB with the first-paint hold and cross-tab sync, 1.6 KB gzip).
+            ->and(strlen($js))->toBeLessThan(4608);
     });
 });
 

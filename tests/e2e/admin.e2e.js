@@ -14,12 +14,12 @@ async page => {
   const inactive = await (await page.request.get(base + 'TOGGLE_URL')).text();
   check('front: toggle element not rendered before any capture', !inactive.includes('data-darkmode-toggle') && !inactive.includes('toggle.js'), 'toggle markup or script present');
 
-  await page.goto(`${base}/wp-admin/themes.php?page=darkmode`);
+  await page.goto(`${base}/wp-admin/themes.php?page=yoolab-darkmode`);
   let text = await wrap();
   check('admin: page lists "no alternate scheme" after reset', text.includes('No alternate scheme captured yet'), text.slice(0, 120));
 
   // A POST without a nonce must be refused (CSRF guard).
-  const forged = await page.request.post(`${base}/wp-admin/admin-post.php`, { form: { action: 'darkmode_capture', base: 'light' } });
+  const forged = await page.request.post(`${base}/wp-admin/admin-post.php`, { form: { action: 'yoolab_darkmode_capture', base: 'light' } });
   const forgedBody = await forged.text();
   check('admin: capture without nonce is refused', forged.status() >= 400 || /link you followed has expired|not allowed/i.test(forgedBody), `status ${forged.status()}`);
 

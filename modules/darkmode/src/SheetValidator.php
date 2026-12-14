@@ -17,19 +17,49 @@ final class SheetValidator
     /** YOOtheme's StyleController prefixes every compiled sheet with this comment. */
     private const HEADER = '/* YOOtheme Pro v';
 
-    /** @throws InvalidSheet */
+    /**
+     * A sheet read from disk, which YOOtheme's StyleController wrote with its header comment.
+     *
+     * @throws InvalidSheet
+     */
     public static function validate(string $css): void
     {
-        if ($css === '') {
+        self::validateBody($css);
+
+        if (!str_starts_with($css, self::HEADER)) {
+            throw new InvalidSheet('The stylesheet was not compiled by YOOtheme Pro (header comment missing).');
+        }
+    }
+
+    /**
+     * A sheet the customizer compiled in the browser and posted (no header yet: the server adds it,
+     * as YOOtheme's own StyleController does). Checked before that header exists, so the header
+     * check above never vouches for posted CSS. A posted body that already carries the header was
+     * not produced by the customizer's compiler.
+     *
+     * Same trust as YOOtheme's style save: an administrator who can save the theme style can
+     * already publish any CSS; these checks catch broken or unexpected input, not that admin.
+     *
+     * @throws InvalidSheet
+     */
+    public static function validatePosted(string $css): void
+    {
+        self::validateBody($css);
+
+        if (str_starts_with(ltrim($css), self::HEADER)) {
+            throw new InvalidSheet('The posted stylesheet already carries a compiled-file header; it was not produced by the customizer.');
+        }
+    }
+
+    /** @throws InvalidSheet */
+    private static function validateBody(string $css): void
+    {
+        if (trim($css) === '') {
             throw new InvalidSheet('The stylesheet is empty.');
         }
 
         if (strlen($css) > self::MAX_BYTES) {
             throw new InvalidSheet(sprintf('The stylesheet is larger than %d bytes.', self::MAX_BYTES)); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
-        }
-
-        if (!str_starts_with($css, self::HEADER)) {
-            throw new InvalidSheet('The stylesheet was not compiled by YOOtheme Pro (header comment missing).');
         }
 
         if (preg_match('~</style|<script~i', $css) === 1) {

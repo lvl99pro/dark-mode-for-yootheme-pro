@@ -42,3 +42,6 @@ function wp_make_link_relative(string $link): string {}
 function is_admin(): bool {}
 
 function wp_doing_cron(): bool {}
+
+/** @param array<string, string|bool> $attributes */
+function wp_print_inline_script_tag(string $data, array $attributes = []): void {}

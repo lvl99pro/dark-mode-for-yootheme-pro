@@ -42,3 +42,22 @@ jobs:
 
       - name: Build both packages
         run: bin/build.sh all 0.0.0-ci
+
+  floor:
+    # Not a required check: the protect-main ruleset requires the job above by name.
+    name: Unit tests on the PHP 8.3 floor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Unit tests with the test tools resolved for PHP 8.3 (lockfile untouched)
+        run: bin/test-floor.sh

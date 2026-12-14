@@ -55,7 +55,8 @@ final class LegacyCopy
         foreach (glob(self::dir() . '/theme.*.alt*.css') ?: [] as $file) {
             $files[basename($file)] = (string) file_get_contents($file);
         }
-        self::$kept = ['option' => get_option(WordpressPlatform::OPTION, null), 'files' => $files];
+        // Moving the option to its new name first leaves the old uninstall nothing to delete.
+        self::$kept = ['option' => WordpressPlatform::stored(), 'files' => $files];
         add_action('shutdown', [self::class, 'putBackOnShutdown'], 10, 0);
     }
 
@@ -68,7 +69,7 @@ final class LegacyCopy
         $kept = self::$kept;
         self::$kept = null;
 
-        if ($kept['option'] !== null) {
+        if ($kept['option'] !== null && $kept['option'] !== []) {
             update_option(WordpressPlatform::OPTION, $kept['option'], true);
         }
         $failed = [];
@@ -83,11 +84,11 @@ final class LegacyCopy
         }
 
         if ($failed !== []) {
-            self::log('ERROR', 'legacy_copy_data_lost', ['files' => count($kept['files']), 'failed' => implode(',', $failed)]);
+            WordpressPlatform::write('ERROR', 'legacy_copy_data_lost', ['files' => count($kept['files']), 'failed' => implode(',', $failed)]);
 
             return;
         }
-        self::log('INFO', 'legacy_copy_data_kept', ['files' => count($kept['files'])]);
+        WordpressPlatform::write('INFO', 'legacy_copy_data_kept', ['files' => count($kept['files'])]);
     }
 
     /** Same pattern as SheetStore: write a temporary file, then rename it into place. */
@@ -106,12 +107,6 @@ final class LegacyCopy
         }
 
         return true;
-    }
-
-    /** @param array<string, scalar> $fields */
-    private static function log(string $level, string $event, array $fields): void
-    {
-        error_log((string) json_encode(['plugin' => 'darkmode', 'level' => $level, 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- one structured JSON event per line, no secrets or personal data
     }
 
     public static function notice(): void

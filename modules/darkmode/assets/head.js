@@ -11,7 +11,8 @@
  * Render blocking: the parser makes a <link> render-blocking only if its media matched the OS when
  * it was parsed. When the saved choice turns on a sheet whose media did not match, that sheet is
  * still loading without holding the first paint, so hold() adds a render-blocking copy until it
- * has loaded (blocking="render"; where that is unsupported, <html> stays hidden, at most 3 s). */
+ * has loaded (blocking="render"; where that is unsupported, <html> stays hidden, at most 3 s).
+ * Other tabs: a choice saved in one tab is shown in the others through the `storage` event. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
@@ -96,13 +97,36 @@
   }
 
   if (window.MutationObserver) {
-    new window.MutationObserver(function (records) {
+    var observer = new window.MutationObserver(function (records) {
       if (root.getAttribute('data-color-scheme') !== 'dark') return;
       for (var r = 0; r < records.length; r++) {
         var added = records[r].addedNodes;
         for (var n = 0; n < added.length; n++) if (added[n].nodeType === 1) images(added[n], true);
       }
-    }).observe(root, { childList: true, subtree: true });
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    /* A page parsed without any dark image needs no watching afterwards; later switches still
+     * swap every image in the document through apply(). */
+    if (d.addEventListener) d.addEventListener('DOMContentLoaded', function () {
+      if (!d.querySelector || !d.querySelector(IMG)) observer.disconnect();
+    });
+  }
+
+  function show(p) {
+    /* Compare with the scheme being shown, not the DOM: while a transition is pending the DOM
+     * still holds the old scheme. Only the newest callback applies, so a quick second click is
+     * never undone by a stale fade (the browser still runs a skipped transition's callback). */
+    /* The event fires once the scheme is applied, so listeners read a consistent DOM. */
+    var scheme = resolve(p), done = last = function () {
+      if (last === done) {
+        apply(p);
+        d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
+      }
+    };
+    /* First operand: compares with the old value and updates `shown` before any callback runs. */
+    if (shown !== (shown = scheme) && d.startViewTransition && !(still && still.matches)) d.startViewTransition(done);
+    else done();
+    return scheme;
   }
 
   var api = (window.darkmode = {
@@ -114,20 +138,7 @@
         if (p === 'auto') window.localStorage.removeItem(KEY);
         else window.localStorage.setItem(KEY, p);
       } catch (e) { /* not persisted; still applied for this page */ }
-      /* Compare with the scheme being shown, not the DOM: while a transition is pending the DOM
-       * still holds the old scheme. Only the newest callback applies, so a quick second click is
-       * never undone by a stale fade (the browser still runs a skipped transition's callback). */
-      /* The event fires once the scheme is applied, so listeners read a consistent DOM. */
-      var scheme = resolve(p), done = last = function () {
-        if (last === done) {
-          apply(p);
-          d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: scheme } }));
-        }
-      };
-      /* First operand: compares with the old value and updates `shown` before any callback runs. */
-      if (shown !== (shown = scheme) && d.startViewTransition && !(still && still.matches)) d.startViewTransition(done);
-      else done();
-      return scheme;
+      return show(p);
     }
   });
 
@@ -138,4 +149,9 @@
     if (mq.addEventListener) mq.addEventListener('change', onChange);
     else if (mq.addListener) mq.addListener(onChange);
   }
+
+  /* A choice made in another tab of the same site (storage events fire only in the other tabs). */
+  if (window.addEventListener) window.addEventListener('storage', function (e) {
+    if (e.key === KEY || e.key === null) show(pref());
+  });
 })();

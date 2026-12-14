@@ -55,8 +55,11 @@ return new class () implements InstallerScriptInterface {
             $problems[] = 'PHP 8.3 or newer (this site runs ' . PHP_VERSION . ')';
         }
         // 5.4 is the oldest Joomla branch still supported; services/provider.php needs 5.3+.
-        if (version_compare(JVERSION, '5.4', '<')) {
-            $problems[] = 'Joomla 5.4 or newer (this site runs ' . JVERSION . ')';
+        // The patch floors are the releases that fixed the critical 2026 core advisories
+        // (CVE-2026-123214, -127297, -129393 in 5.4.11 / 6.2.1; CVE-2026-133347 in 5.4.12 / 6.2.2).
+        $minimum = version_compare(JVERSION, '6.0', '>=') ? '6.2.2' : '5.4.12';
+        if (version_compare(JVERSION, $minimum, '<')) {
+            $problems[] = 'Joomla ' . $minimum . ' or newer (this site runs ' . JVERSION . ')';
         }
         if ($problems === []) {
             return true;

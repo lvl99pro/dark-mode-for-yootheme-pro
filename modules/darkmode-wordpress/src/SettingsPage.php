@@ -17,7 +17,7 @@ use YOOtheme\Config;
  */
 final class SettingsPage
 {
-    private const SLUG = 'darkmode';
+    public const SLUG = 'yoolab-darkmode';
     private const CAPABILITY = 'edit_theme_options';
 
     public function __construct(
@@ -38,7 +38,7 @@ final class SettingsPage
 
     public function capture(): void
     {
-        $this->guard('darkmode_capture');
+        $this->guard('yoolab_darkmode_capture');
 
         $themeId = (int) $this->config->get('theme.id');
         $base = Scheme::fromInput(isset($_POST['base']) ? sanitize_key(wp_unslash($_POST['base'])) : null); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran check_admin_referer() above
@@ -47,14 +47,14 @@ final class SettingsPage
         try {
             $state = $this->platform->store()->capture($themeId, $base, $style, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
             $this->platform->saveState($state);
-            $this->log('INFO', 'captured', ['theme_id' => $themeId, 'style' => $style, 'base' => $base->value, 'alt_hash' => $state->version()]);
+            WordpressPlatform::write('INFO', 'captured', ['theme_id' => $themeId, 'style' => $style, 'base' => $base->value, 'alt_hash' => $state->version()]);
             $this->redirect('captured');
         } catch (InvalidSheet $e) {
-            $this->log('WARN', 'capture_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('WARN', 'capture_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         } catch (\RuntimeException $e) {
-            $this->log('ERROR', 'capture_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('ERROR', 'capture_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         }
@@ -63,21 +63,21 @@ final class SettingsPage
     /** Automatic variant: the opposite scheme generated from the main style (no second style needed). */
     public function generate(): void
     {
-        $this->guard('darkmode_generate');
+        $this->guard('yoolab_darkmode_generate');
 
         $themeId = (int) $this->config->get('theme.id');
 
         try {
             $state = $this->platform->store()->generate($themeId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
             $this->platform->saveState($state);
-            $this->log('INFO', 'generated', ['theme_id' => $themeId, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
+            WordpressPlatform::write('INFO', 'generated', ['theme_id' => $themeId, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
             $this->redirect('generated');
         } catch (InvalidSheet $e) {
-            $this->log('WARN', 'generate_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('WARN', 'generate_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         } catch (\RuntimeException $e) {
-            $this->log('ERROR', 'generate_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('ERROR', 'generate_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         }
@@ -86,7 +86,7 @@ final class SettingsPage
     /** Lightweight mode on (build or rebuild the colour diff) or off (back to the full sheet). */
     public function lightweight(): void
     {
-        $this->guard('darkmode_lightweight');
+        $this->guard('yoolab_darkmode_lightweight');
 
         $themeId = (int) $this->config->get('theme.id');
         $state = $this->platform->state($themeId);
@@ -100,14 +100,14 @@ final class SettingsPage
         try {
             $state = $on ? $store->buildDiff($state) : $store->dropDiff($state);
             $this->platform->saveState($state);
-            $this->log('INFO', $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $themeId, 'version' => $state->version()]);
+            WordpressPlatform::write('INFO', $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $themeId, 'version' => $state->version()]);
             $this->redirect($on ? 'lightweight' : 'full');
         } catch (InvalidSheet $e) {
-            $this->log('WARN', 'lightweight_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('WARN', 'lightweight_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         } catch (\RuntimeException $e) {
-            $this->log('ERROR', 'lightweight_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('ERROR', 'lightweight_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
             $this->redirect('error', $e->getMessage());
         }
@@ -115,12 +115,12 @@ final class SettingsPage
 
     public function remove(): void
     {
-        $this->guard('darkmode_remove');
+        $this->guard('yoolab_darkmode_remove');
 
         $themeId = (int) $this->config->get('theme.id');
         $this->platform->store()->clear($themeId);
         $this->platform->clearState($themeId);
-        $this->log('INFO', 'removed', ['theme_id' => $themeId]);
+        WordpressPlatform::write('INFO', 'removed', ['theme_id' => $themeId]);
         $this->redirect('removed');
     }
 
@@ -189,8 +189,8 @@ final class SettingsPage
         echo '<h2>' . esc_html__('Automatic', 'dark-mode-for-yootheme-pro') . '</h2><p>'
             . esc_html__('No second style? Generate the opposite scheme from your main style: every colour keeps its contrast, on the opposite background. You can replace it later by capturing a designed style.', 'dark-mode-for-yootheme-pro')
             . '</p><form method="post" action="' . esc_url($post) . '">';
-        wp_nonce_field('darkmode_generate');
-        echo '<input type="hidden" name="action" value="darkmode_generate">';
+        wp_nonce_field('yoolab_darkmode_generate');
+        echo '<input type="hidden" name="action" value="yoolab_darkmode_generate">';
         submit_button($state?->isGenerated() ? __('Generate again', 'dark-mode-for-yootheme-pro') : __('Generate automatically', 'dark-mode-for-yootheme-pro'), 'secondary', 'submit', false, ['data-darkmode-generate' => '']);
         echo '</form>';
 
@@ -202,8 +202,8 @@ final class SettingsPage
             . '<li>' . esc_html__('Switch the customizer back to your main style and save it.', 'dark-mode-for-yootheme-pro') . '</li></ol>';
 
         echo '<form method="post" action="' . esc_url($post) . '">';
-        wp_nonce_field('darkmode_capture');
-        echo '<input type="hidden" name="action" value="darkmode_capture">'
+        wp_nonce_field('yoolab_darkmode_capture');
+        echo '<input type="hidden" name="action" value="yoolab_darkmode_capture">'
             . '<p><label for="darkmode-base">' . esc_html__('Your main style is', 'dark-mode-for-yootheme-pro') . '</label> '
             . '<select id="darkmode-base" name="base">';
         foreach (Scheme::cases() as $scheme) {
@@ -220,8 +220,8 @@ final class SettingsPage
 
         if ($state) {
             echo '<form method="post" action="' . esc_url($post) . '" style="margin-top:2em">';
-            wp_nonce_field('darkmode_remove');
-            echo '<input type="hidden" name="action" value="darkmode_remove">';
+            wp_nonce_field('yoolab_darkmode_remove');
+            echo '<input type="hidden" name="action" value="yoolab_darkmode_remove">';
             submit_button(__('Remove alternate scheme', 'dark-mode-for-yootheme-pro'), 'delete', 'submit', false);
             echo '</form>';
         }
@@ -237,7 +237,7 @@ final class SettingsPage
 
         // Read-only GET switch (shows the report); the page itself checks the capability.
         if (!isset($_GET['contrast']) || sanitize_key(wp_unslash($_GET['contrast'])) !== '1') { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            echo '<p><a class="button" data-darkmode-contrast-run href="' . esc_url(admin_url('themes.php?page=darkmode&contrast=1#darkmode-contrast')) . '">'
+            echo '<p><a class="button" data-darkmode-contrast-run href="' . esc_url(admin_url('themes.php?page=' . self::SLUG . '&contrast=1#darkmode-contrast')) . '">'
                 . esc_html__('Check contrast', 'dark-mode-for-yootheme-pro') . '</a></p>';
 
             return;
@@ -245,10 +245,10 @@ final class SettingsPage
 
         try {
             $check = $this->platform->store()->contrast($state);
-            $this->log('INFO', 'contrast_checked', ['theme_id' => $state->themeId, 'pairs' => $check['total']]);
+            WordpressPlatform::write('INFO', 'contrast_checked', ['theme_id' => $state->themeId, 'pairs' => $check['total']]);
             echo ContrastView::html($check, $state->alt(), 'widefat striped'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ContrastView escapes every value with htmlspecialchars
         } catch (InvalidSheet $e) {
-            $this->log('WARN', 'contrast_rejected', ['theme_id' => $state->themeId, 'reason' => $e->getMessage()]);
+            WordpressPlatform::write('WARN', 'contrast_rejected', ['theme_id' => $state->themeId, 'reason' => $e->getMessage()]);
             $this->notice('error', $e->getMessage());
         }
     }
@@ -268,8 +268,8 @@ final class SettingsPage
         }
 
         echo '<form method="post" action="' . esc_url($post) . '">';
-        wp_nonce_field('darkmode_lightweight');
-        echo '<input type="hidden" name="action" value="darkmode_lightweight">';
+        wp_nonce_field('yoolab_darkmode_lightweight');
+        echo '<input type="hidden" name="action" value="yoolab_darkmode_lightweight">';
         if (!$switchedBack) {
             echo '<p class="description">' . esc_html__('Available once your main style is active again.', 'dark-mode-for-yootheme-pro') . '</p>';
         } else {
@@ -303,7 +303,7 @@ final class SettingsPage
 
     private function errorKey(): string
     {
-        return 'darkmode_error_' . get_current_user_id();
+        return 'yoolab_darkmode_error_' . get_current_user_id();
     }
 
     private function notice(string $type, string $message): void
@@ -311,9 +311,4 @@ final class SettingsPage
         printf('<div class="notice notice-%s"><p>%s</p></div>', esc_attr($type), esc_html($message));
     }
 
-    /** @param array<string, scalar|null> $fields */
-    private function log(string $level, string $event, array $fields): void
-    {
-        error_log((string) json_encode(['plugin' => 'darkmode', 'level' => $level, 'event' => $event] + $fields, JSON_UNESCAPED_SLASHES)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- one structured JSON event per line, no secrets or personal data
-    }
 }
