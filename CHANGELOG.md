@@ -4,10 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.10.2] - 2026-12-14
 
 Security, stability and performance follow-ups. Upgrading keeps every stored setting, the captured or
-generated sheets and the per-element dark images.
+generated sheets and the per-element dark images (the WordPress option moves to its new name by itself).
+
+Tested with WordPress 7.2 and 6.4.7, Joomla 6.2.2 and 5.4.12, YOOtheme Pro 5.0.58, PHP 8.4 and 8.3.
 
 ### Security
 
