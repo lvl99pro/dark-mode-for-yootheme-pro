@@ -38,3 +38,7 @@ function esc_attr(string $text): string {}
 function esc_url(string $url): string {}
 function get_template_directory_uri(): string {}
 function wp_make_link_relative(string $link): string {}
+
+function is_admin(): bool {}
+
+function wp_doing_cron(): bool {}

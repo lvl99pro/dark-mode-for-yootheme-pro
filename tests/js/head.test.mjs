@@ -6,16 +6,36 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../modules/darkmode/assets/head.js', import.meta.url), 'utf8');
 
-function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false, viewTransitions = false, reducedMotion = false } = {}) {
+function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false, viewTransitions = false, reducedMotion = false, blocking = true, loaded = false } = {}) {
   const attrs = {};
   const events = [];
   const listeners = [];
   const store = new Map(stored ? [['darkmode', stored]] : []);
-  const link = (scheme, mode = null) => ({
-    media: `(prefers-color-scheme: ${scheme})`,
-    getAttribute: (name) => (name === 'data-mode' ? mode : scheme),
-  });
+  const head = [];
+  const parent = {
+    insertBefore: (el) => { el.parentNode = parent; head.push(el); },
+    removeChild: (el) => { el.parentNode = null; head.splice(head.indexOf(el), 1); },
+  };
+  const link = (scheme, mode = null) => {
+    const el = {
+      media: `(prefers-color-scheme: ${scheme})`,
+      sheet: loaded ? {} : null,
+      parentNode: parent,
+      attributes: { id: `link-${scheme}` },
+      getAttribute: (name) => (name === 'data-mode' ? mode : scheme),
+      setAttribute(name, value) { this.attributes[name] = value; },
+      removeAttribute(name) { delete this.attributes[name]; },
+      cloneNode() {
+        const copy = { ...el, attributes: { ...el.attributes }, parentNode: null };
+        copy.setAttribute = el.setAttribute; copy.removeAttribute = el.removeAttribute;
+        copy.blocking = blocking ? { supports: (t) => t === 'render' } : undefined;
+        return copy;
+      },
+    };
+    return el;
+  };
   const els = links ? { 'darkmode-base': link(base), 'darkmode-alt': link(base === 'light' ? 'dark' : 'light', diff ? 'diff' : null) } : {};
+  if (links && diff) els['darkmode-base'].media = 'all'; // HeadTags: the base stays on in lightweight mode
   const mq = { matches: osDark, addEventListener: (_, fn) => listeners.push(fn) };
   const localStorage = {
     getItem: (k) => { if (storageThrows) throw new Error('blocked'); return store.has(k) ? store.get(k) : null; },
@@ -30,10 +50,18 @@ function run({ base = 'light', stored = null, osDark = false, storageThrows = fa
   const transitions = [];
   if (viewTransitions) document.startViewTransition = (fn) => { transitions.push(fn); };
   class CustomEvent { constructor(type, init) { this.type = type; this.detail = init.detail; } }
-  const window = { localStorage, matchMedia: (q) => (q.includes('reduced-motion') ? { matches: reducedMotion } : mq) };
+  const timers = [];
+  const matchMedia = (q) => {
+    if (q.includes('reduced-motion')) return { matches: reducedMotion };
+    if (q === '(prefers-color-scheme: dark)') return mq;
+    if (q === '(prefers-color-scheme: light)') return { matches: !mq.matches };
+    return { matches: q === 'all' };
+  };
+  const window = { localStorage, matchMedia };
   window.window = window;
-  vm.runInNewContext(source, { window, document, CustomEvent });
-  return { window, attrs, els, events, store, mq, transitions, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
+  const setTimeout = (fn) => { timers.push(fn); return timers.length; };
+  vm.runInNewContext(source, { window, document, CustomEvent, setTimeout, clearTimeout: () => {} });
+  return { window, attrs, els, events, store, mq, transitions, head, timers, root: document.documentElement, fire: () => listeners.forEach((fn) => fn()) };
 }
 
 test('auto follows the OS (light base, OS dark -> alt sheet active)', () => {
@@ -220,4 +248,45 @@ test('a newer choice wins over a pending transition (quick double click)', () =>
   const changes = r.events.filter((e) => e.type === 'darkmode:change');
   assert.equal(changes.length, 1, 'one event, for the choice that stuck');
   assert.deepEqual({ ...changes[0].detail }, { pref: 'auto', scheme: 'light' });
+});
+
+test('first paint: a saved choice against the OS holds the paint with a render-blocking copy', () => {
+  const r = run({ stored: 'dark', osDark: false });
+  assert.equal(r.head.length, 1);
+  const copy = r.head[0];
+  assert.equal(copy.attributes.blocking, 'render');
+  assert.equal(copy.attributes.id, undefined);
+  assert.equal(copy.media, 'all');
+  assert.equal(r.root.style.visibility, undefined);
+  copy.onload();
+  assert.equal(r.head.length, 0);
+});
+
+test('first paint: the mirror case (OS dark, saved light) holds the main sheet', () => {
+  const r = run({ stored: 'light', osDark: true });
+  assert.equal(r.head.length, 1);
+  assert.equal(r.head[0].attributes.id, undefined);
+  assert.equal(r.head[0].getAttribute('data-scheme'), 'light');
+});
+
+test('first paint: without blocking="render" <html> stays hidden until the sheet loads, 3 s at most', () => {
+  const r = run({ stored: 'dark', osDark: false, blocking: false });
+  assert.equal(r.root.style.visibility, 'hidden');
+  assert.equal(r.head[0].attributes.blocking, undefined);
+  r.head[0].onerror();
+  assert.equal(r.root.style.visibility, '');
+  const r2 = run({ stored: 'dark', osDark: false, blocking: false });
+  r2.timers[0]();
+  assert.equal(r2.root.style.visibility, '');
+  assert.equal(r2.head.length, 0);
+});
+
+test('no hold when the media already matched, the sheet is loaded, in lightweight base, or on a later switch', () => {
+  assert.equal(run({ osDark: true }).head.length, 0);
+  assert.equal(run({ stored: 'dark', osDark: false, loaded: true }).head.length, 0);
+  const diff = run({ stored: 'light', osDark: true, diff: true });
+  assert.equal(diff.head.length, 0);
+  const later = run({ osDark: false });
+  later.window.darkmode.set('dark');
+  assert.equal(later.head.length, 0);
 });

@@ -54,8 +54,9 @@ return new class () implements InstallerScriptInterface {
         if (PHP_VERSION_ID < 80300) {
             $problems[] = 'PHP 8.3 or newer (this site runs ' . PHP_VERSION . ')';
         }
-        if (version_compare(JVERSION, '5.0', '<')) {
-            $problems[] = 'Joomla 5.0 or newer (this site runs ' . JVERSION . ')';
+        // 5.4 is the oldest Joomla branch still supported; services/provider.php needs 5.3+.
+        if (version_compare(JVERSION, '5.4', '<')) {
+            $problems[] = 'Joomla 5.4 or newer (this site runs ' . JVERSION . ')';
         }
         if ($problems === []) {
             return true;

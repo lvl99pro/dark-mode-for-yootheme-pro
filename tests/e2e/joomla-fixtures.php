@@ -6,6 +6,7 @@
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
+//   lightweight - synthetic on top of the site's real main sheet (see fixtures.php)
 //   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
 //               compiled sheet) and capture the synthetic sheet for that second style only
 //   cleanup   - remove files, state and the test article; check the plugin row in
@@ -82,9 +83,10 @@ if ($mode !== 'cleanup') {
 }
 
 // Captures the synthetic sheet for one style: file plus state in the plugin row.
-$synthetic = static function (int $id, string $extra = '') use ($db, $p, $root): void {
+$synthetic = static function (int $id, string $extra = '', bool $onMain = false) use ($db, $p, $root): void {
+    $main = $onMain ? (string) preg_replace('~^/\*.*?\*/\s*~s', '', (string) file_get_contents("{$root}/templates/yootheme/css/theme.{$id}.css")) . "\n" : '';
     $css = "/* YOOtheme Pro v0.0.0 compiled on 2026-12-10T00:00:00+00:00 (darkmode e2e fixture) */\n"
-        . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n" . $extra;
+        . $main . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n" . $extra;
     @mkdir("{$root}/images/darkmode", 0o755, true);
     file_put_contents("{$root}/images/darkmode/theme.{$id}.alt.css", $css);
     // The fixture runs as root; the plugin (www-data) must be able to write next to these files.
@@ -105,6 +107,10 @@ if ($mode === 'synthetic' || $mode === 'darkimages' || $mode === 'header') {
     $synthetic($themeId);
 }
 
+if ($mode === 'lightweight') {
+    $synthetic($themeId, '', true);
+}
+
 if ($mode === 'lowcontrast') {
     $synthetic($themeId, ".uk-text-emphasis{color:#151515}\n.uk-text-muted{color:#202020!important}\n");
 }
@@ -121,7 +127,7 @@ if ($mode === 'multistyle') {
     $css = (string) file_get_contents("{$root}/templates/yootheme/css/theme.{$themeId}.css");
     file_put_contents("{$root}/templates/yootheme/css/theme.{$secondId}.css", $css . "\n.uk-section-default{background:#fafafa}\n");
     @chown("{$root}/templates/yootheme/css/theme.{$secondId}.css", 'www-data');
-    $synthetic($secondId);
+    $synthetic($secondId, '', true); // on its real sheet: lightweight mode needs a diff smaller than the full sheet
 }
 
 // Native header option: set only in header mode, removed by every other mode (style params "config").

@@ -64,10 +64,12 @@ out on the first login or the first customizer load; run it again.
    - remove, after which the front end is inert.
 3. `fixtures.php synthetic`, which captures a small synthetic alternate sheet through `SheetStore`,
    so the active style of the shared sandbox is never changed.
-4. `front.e2e.js` (29 checks), each in a fresh browser context:
+4. `front.e2e.js` (30 checks), each in a fresh browser context:
    - auto with OS light and with OS dark;
    - live OS switch, and the `darkmode:change` detail;
    - an explicit choice overrides the OS and survives a reload;
+   - no unstyled first paint: a saved "dark" on an OS in light mode, with the alternate sheet slowed
+     down by 1.5 s, still paints only after that sheet has loaded;
    - an explicit choice ignores later OS changes;
    - **no flash**: the scheme and the active sheet are already set when the parser inserts `<body>`;
    - JavaScript disabled, with OS dark and with OS light: the media queries alone select the sheet;
@@ -91,7 +93,9 @@ out on the first login or the first customizer load; run it again.
    - an edited label reaches the live preview before saving;
    - "Save Layout" persists, and the public page then renders one more toggle, as three buttons,
      with the edited label.
-6. `fixtures synthetic` again, then `lightweight.e2e.js` (12 checks), through the real settings page:
+6. `fixtures lightweight` (the synthetic colours on top of the site's real main sheet, as a captured
+   style is: a diff of a few-rule sheet never transfers less, and the plugin refuses it), then
+   `lightweight.e2e.js` (12 checks), through the real settings page:
    - the first admin view pairs the capture with the main style: no false "saved again" warning;
    - "Use lightweight mode" is offered, and turns the mode on;
    - the front end links the diff (`data-mode="diff"`), which holds only changed colours, scoped to
@@ -166,11 +170,11 @@ switch applies synchronously and the checks can read the result right after a cl
   - the alternate link appears on the front end;
   - the captured copy has no relative `url()` left, and one of its fonts loads;
   - remove, after which the front end is inert.
-- `front.e2e.js` (29 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
+- `front.e2e.js` (30 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
   same files as on WordPress, with the URLs, the template style and the extension id filled in by
   `run.sh`.
 - `joomla-fixtures.php multistyle` adds a second YOOtheme style (a copy of the default one, with its
-  own compiled sheet) and captures the synthetic sheet for it only. Then `multistyle-joomla.e2e.js`
+  own compiled sheet) and captures the synthetic colours on top of that sheet, for it only. Then `multistyle-joomla.e2e.js`
   (11 checks) renders each style with `?templateStyle=<id>` and checks, through the options page:
   - one row per style, each with its own status and buttons;
   - each style links only its own capture;

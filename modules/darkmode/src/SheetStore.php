@@ -84,6 +84,7 @@ final class SheetStore
             if ($diff === '') {
                 throw new InvalidSheet('The two styles have no colour differences.');
             }
+            self::assertSmaller($diff, $this->read($this->altPath($state->themeId, $rtl)));
             $diffs[$this->diffPath($state->themeId, $rtl)] = $diff;
         }
 
@@ -93,6 +94,23 @@ final class SheetStore
         }
 
         return $state->with(baseHash: $baseHash, lightweight: true);
+    }
+
+    /**
+     * The diff is loaded on top of the base sheet, so it only helps when it travels lighter than the
+     * full alternate sheet. Compared gzip-compressed, as servers send CSS (each selector gains a
+     * scope prefix, so the raw diff can be the bigger one while still transferring far less).
+     *
+     * @throws InvalidSheet
+     */
+    private static function assertSmaller(string $diff, string $alt): void
+    {
+        if (strlen($diff) > SheetValidator::MAX_BYTES) {
+            throw new InvalidSheet('The lightweight sheet would be too large: keep the full alternate sheet.');
+        }
+        if (function_exists('gzencode') && strlen((string) gzencode($diff, 6)) >= strlen((string) gzencode($alt, 6))) {
+            throw new InvalidSheet('The lightweight sheet would not be smaller than the full alternate sheet: keep the full sheet.');
+        }
     }
 
     /** Back to the full alternate sheet: removes the diff files. */

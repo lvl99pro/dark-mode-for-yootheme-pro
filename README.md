@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.10.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress and Joomla 6.x, YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.10.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4+ (tested on WordPress 7.2 and 6.4, Joomla 6.2), YOOtheme Pro 5.0, PHP 8.3+.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT. Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -112,7 +112,8 @@ versions exactly like the main image; the plugin never builds an image URL itsel
 sheet holding only the colour changes, about 8–15 KB gzip instead of about 30–50 KB. Known limit:
 in a section that your main style renders as inverse (for example a Secondary section with white
 text), text, links and buttons can keep that inverse colour instead of the alternate style's accent.
-Use the full sheet if exact colours there matter.
+Use the full sheet if exact colours there matter. The settings page refuses lightweight mode when the colour sheet would not
+transfer less than the full one (compared gzip-compressed).
 
 **Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
 Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.

@@ -7,7 +7,11 @@
  * scheme is dark (light ones kept in data-darkmode-light-*). A MutationObserver swaps them as the parser
  * inserts them, before first paint. Without JavaScript the light image stays.
  * Later switches (toggle, OS change in auto) cross-fade with the View Transitions API where supported
- * and the visitor allows motion; elsewhere they stay instant. The first paint is never animated. */
+ * and the visitor allows motion; elsewhere they stay instant. The first paint is never animated.
+ * Render blocking: the parser makes a <link> render-blocking only if its media matched the OS when
+ * it was parsed. When the saved choice turns on a sheet whose media did not match, that sheet is
+ * still loading without holding the first paint, so hold() adds a render-blocking copy until it
+ * has loaded (blocking="render"; where that is unsupported, <html> stays hidden, at most 3 s). */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
   var base = d.getElementById('darkmode-base'), alt = d.getElementById('darkmode-alt');
@@ -31,11 +35,35 @@
     return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
   }
 
-  function apply(p) {
+  function hold(link) {
+    var copy = link.cloneNode(false), blocks = copy.blocking && copy.blocking.supports && copy.blocking.supports('render');
+    var timer, release = function () {
+      clearTimeout(timer);
+      if (copy.parentNode) copy.parentNode.removeChild(copy);
+      if (!blocks) root.style.visibility = '';
+    };
+    copy.removeAttribute('id');
+    copy.media = 'all';
+    if (blocks) copy.setAttribute('blocking', 'render');
+    else {
+      root.style.visibility = 'hidden';
+      timer = setTimeout(release, 3000);
+    }
+    copy.onload = copy.onerror = release;
+    link.parentNode.insertBefore(copy, link.nextSibling);
+  }
+
+  function turn(link, on, first) {
+    /* Only the first paint: a sheet already loaded (link.sheet) or already matching needs no hold. */
+    if (on && first && !link.sheet && link.media && link.media !== 'all' && window.matchMedia && !window.matchMedia(link.media).matches) hold(link);
+    link.media = on ? 'all' : 'not all';
+  }
+
+  function apply(p, first) {
     var scheme = resolve(p);
     var useAlt = scheme === altScheme;
-    base.media = useAlt && !diff ? 'not all' : 'all';
-    alt.media = useAlt ? 'all' : 'not all';
+    turn(base, !(useAlt && !diff), first);
+    turn(alt, useAlt, first);
     root.setAttribute('data-color-scheme', scheme);
     root.setAttribute('data-color-scheme-pref', p);
     root.style.colorScheme = scheme; /* native controls and scrollbars follow the active sheet */
@@ -103,7 +131,7 @@
     }
   });
 
-  shown = apply(pref());
+  shown = apply(pref(), true);
 
   if (mq) {
     var onChange = function () { if (pref() === 'auto') api.set('auto'); };

@@ -16,6 +16,20 @@ use DarkMode\State;
 const LOGO = ['href' => '/assets/logo.css', 'version' => 'abc'];
 const SHEET = "/* YOOtheme Pro v5.0.58 compiled on 2026-12-10T00:00:00+00:00 */\nhtml{background:#fff}";
 
+/**
+ * Rules both styles share, as in a real YOOtheme sheet (about 500 KB, mostly not colour): without
+ * them the lightweight diff of a two-rule test sheet would not be smaller, and buildDiff refuses that.
+ */
+function sharedRules(): string
+{
+    $css = '';
+    for ($i = 0; $i < 200; ++$i) {
+        $css .= ".uk-shared-{$i}{margin:{$i}px;padding:" . ($i % 7) . "px;display:block}";
+    }
+
+    return $css;
+}
+
 function tempDir(): string
 {
     $dir = sys_get_temp_dir() . '/darkmode-test-' . bin2hex(random_bytes(4));
@@ -183,7 +197,7 @@ describe('SheetStore', function () {
     });
 
     it('generates the opposite scheme from the main style, paired at once', function () {
-        $main = SHEET . '.uk-card{color:#666;background:#f8f8f8}';
+        $main = SHEET . sharedRules() . '.uk-card{color:#666;background:#f8f8f8}';
         file_put_contents($this->dir . '/css/theme.1.css', $main);
         file_put_contents($this->dir . '/css/theme.1.rtl.css', $main . '/*rtl*/');
 
@@ -254,8 +268,8 @@ describe('SheetStore', function () {
     });
 
     it('builds the lightweight diff after the switch-back, and drops it', function () {
-        $dark = SHEET . "\n.uk-card{color:#fff;padding:20px}\n";
-        $light = SHEET . "\n.uk-card{color:#222;padding:20px}\n";
+        $dark = SHEET . sharedRules() . "\n.uk-card{color:#fff;padding:20px}\n";
+        $light = SHEET . sharedRules() . "\n.uk-card{color:#222;padding:20px}\n";
         file_put_contents($this->dir . '/css/theme.1.css', $dark);
         $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
 
@@ -279,9 +293,9 @@ describe('SheetStore', function () {
     });
 
     it('falls back to the full sheet when the diff file is missing, and a re-capture drops it', function () {
-        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#fff}');
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . sharedRules() . '.a{color:#fff}');
         $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
-        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#000}');
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . sharedRules() . '.a{color:#000}');
         $built = $this->store->buildDiff($state);
 
         $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
@@ -292,11 +306,11 @@ describe('SheetStore', function () {
 
     it('builds the RTL diff too, and serves it for RTL pages', function () {
         foreach (['', '.rtl'] as $suffix) {
-            file_put_contents($this->dir . "/css/theme.1{$suffix}.css", SHEET . ".a{color:#fff}/*{$suffix}*/");
+            file_put_contents($this->dir . "/css/theme.1{$suffix}.css", SHEET . sharedRules() . ".a{color:#fff}/*{$suffix}*/");
         }
         $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
-        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#000}');
-        file_put_contents($this->dir . '/css/theme.1.rtl.css', SHEET . '.a{color:#111}');
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . sharedRules() . '.a{color:#000}');
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', SHEET . sharedRules() . '.a{color:#111}');
 
         $built = $this->store->buildDiff($state);
 
@@ -305,6 +319,15 @@ describe('SheetStore', function () {
 
         unlink($this->store->diffPath(1, true));
         expect($this->store->usesDiff($built))->toBeFalse();
+    });
+
+    it('refuses a lightweight sheet that would not transfer less than the full one', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#fff}');
+        $state = $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable());
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.a{color:#000}');
+
+        expect(fn() => $this->store->buildDiff($state))->toThrow(InvalidSheet::class, 'would not be smaller')
+            ->and(is_file($this->store->diffPath(1)))->toBeFalse();
     });
 
     it('refuses a diff with no colour change', function () {
@@ -381,7 +404,8 @@ describe('HeadTags', function () {
             ->and($js)->not->toContain('Dark Mode for YOOtheme Pro')
             ->and($js)->not->toContain('/*')
             ->and($js)->not->toContain("\n ")
-            ->and(strlen($js))->toBeLessThan(3072);
+            // Inline on every page: keep it small (4 KB with the first-paint hold, about 1.5 KB gzip).
+            ->and(strlen($js))->toBeLessThan(4096);
     });
 });
 

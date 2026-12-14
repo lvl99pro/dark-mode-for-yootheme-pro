@@ -111,3 +111,18 @@ namespace DarkMode\Tests {
         }
     }
 }
+
+namespace {
+    // WordPress request context for HeaderItem: front end unless a test sets $GLOBALS['wp_admin'].
+    if (!function_exists('is_admin')) {
+        function is_admin(): bool
+        {
+            return (bool) ($GLOBALS['wp_admin'] ?? false);
+        }
+
+        function wp_doing_cron(): bool
+        {
+            return (bool) ($GLOBALS['wp_cron'] ?? false);
+        }
+    }
+}
