@@ -4,6 +4,40 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.1] - 2026-12-13
+
+Fixes from the 0.10.0 technical and security review. Upgrading keeps every stored setting, the
+captured or generated sheets and the per-element dark images.
+
+Tested with WordPress 7.2 and 6.4.7, Joomla 6.2.2, YOOtheme Pro 5.0.58, PHP 8.4.
+
+### Fixed
+
+- **No unstyled first paint.** When a visitor's saved choice was the opposite of their system setting
+  and the needed sheet was not cached yet, the page could paint without it, because the browser only
+  waits for stylesheets whose `media` matches when the page is parsed. The head script now adds a
+  render-blocking copy of that sheet until it has loaded (`blocking="render"`; where that is not
+  supported, the page stays hidden until the sheet loads, 3 s at most).
+- WordPress: deleting the new copy while the older `darkmode` folder is still installed no longer
+  removes the settings and sheets that copy still uses.
+- WordPress migration: the data set aside while the older copy is deleted is also put back when no
+  deletion follows (`wp plugin uninstall --skip-delete`), writes are checked and atomic, and a failure
+  is logged as an ERROR naming the files. The readme, upgrade notice and admin notice now say to
+  activate the new copy before deleting the old one.
+- WordPress: uninstalling on a multisite network cleans every site, not only the current one.
+- Header option: "Start" and "End" place the toggle the same way on WordPress and Joomla (start: right
+  after the position's menu; end: after its widgets or modules, before YOOtheme's own end items).
+  WordPress: the header hooks no longer run in the admin or in cron.
+- Lightweight mode is refused when the colour sheet would not transfer less than the full sheet, or
+  would exceed the 2 MB sheet limit.
+- Readme privacy note: captured Google Fonts are downloaded to the server, and visitors fetch them from
+  Google only if that download failed.
+
+### Changed
+
+- Joomla: needs Joomla 5.4 or newer (5.0–5.3 are no longer supported upstream); the plugin uses the
+  config-only constructor.
+
 ## [0.10.0] - 2026-12-13
 
 Prepares the WordPress plugin for the WordPress.org directory. Upgrading keeps every stored setting,

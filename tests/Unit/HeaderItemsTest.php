@@ -84,6 +84,31 @@ describe('HeaderItem (WordPress)', function () {
         expect($GLOBALS['yootheme_app'][WidgetsListener::class]->widgets)->toBe([])
             ->and($GLOBALS['yootheme_app'][Metadata::class]->set)->toBe([]);
     });
+    it('puts "start" right after the menu widgets at the head of the position', function () {
+        $item = new HeaderItem(headerConfig(['~theme.' . HeaderToggle::DESKTOP => 'navbar:start']), headerPlatform($this->dir, true));
+        $listener = $GLOBALS['yootheme_app'][WidgetsListener::class];
+        $listener->widgets = ['navbar' => [
+            (object) ['id' => 'm1', 'type' => 'menu'],
+            (object) ['id' => 'm2', 'type' => 'menu'],
+            (object) ['id' => 'text', 'type' => 'text'],
+            (object) ['id' => 'm3', 'type' => 'menu'],
+        ]];
+
+        $item->append('navbar');
+
+        expect(array_column($listener->widgets['navbar'], 'id'))->toBe(['m1', 'm2', 'darkmode-toggle', 'text', 'm3']);
+    });
+
+    it('does nothing in the admin or in cron, like YOOtheme\'s own widget listeners', function (string $flag) {
+        $GLOBALS[$flag] = true;
+        $item = new HeaderItem(headerConfig(), headerPlatform($this->dir, true));
+        $item->append('navbar');
+
+        expect($GLOBALS['yootheme_app'][WidgetsListener::class]->widgets)->toBe([])
+            ->and($item->isActive(false, 'navbar'))->toBeFalse()
+            ->and($item->isActive(true, 'navbar'))->toBeTrue();
+        unset($GLOBALS[$flag]);
+    })->with(['wp_admin', 'wp_cron']);
 });
 
 describe('HeaderModules (Joomla)', function () {
@@ -101,6 +126,23 @@ describe('HeaderModules (Joomla)', function () {
             ->and($GLOBALS['yootheme_app'][Metadata::class]->set)->toHaveKey('script:darkmode-toggle');
     });
 
+    it('places "start" after the position\'s leading menu modules and "end" after its last module', function (string $edge, array $expected) {
+        $event = new FakeModuleEvent([
+            (object) ['id' => 'A', 'position' => 'navbar', 'module' => 'mod_menu'],
+            (object) ['id' => 'B', 'position' => 'toolbar-left', 'module' => 'mod_custom'],
+            (object) ['id' => 'C', 'position' => 'navbar', 'module' => 'mod_custom'],
+            (object) ['id' => 'D', 'position' => 'navbar', 'module' => 'mod_menu'],
+            (object) ['id' => 'E', 'position' => 'footer', 'module' => 'mod_custom'],
+        ]);
+        $config = headerConfig(['~theme.' . HeaderToggle::DESKTOP => "navbar:{$edge}", '~theme.' . HeaderToggle::MOBILE => '']);
+        (new HeaderModules($config, headerPlatform($this->dir, true), new HtmlDocument()))->handle($event);
+
+        expect(array_map(fn($m) => str_starts_with((string) $m->id, 'darkmode-toggle') ? 'T' : $m->id, $event->modules))->toBe($expected);
+    })->with([
+        'start' => ['start', ['A', 'T', 'B', 'C', 'D', 'E']],
+        'end' => ['end', ['A', 'B', 'C', 'D', 'T', 'E']],
+    ]);
+
     it('leaves the list alone in the admin, on non-HTML documents, or without a scheme', function (array $config, bool $captured, ?string $doc) {
         $event = new FakeModuleEvent([(object) ['id' => 7, 'position' => 'navbar']]);
         $document = $doc === null ? null : new $doc();
@@ -114,4 +156,15 @@ describe('HeaderModules (Joomla)', function () {
         'no scheme' => [[], false, HtmlDocument::class],
         'hidden' => [['~theme.' . HeaderToggle::DESKTOP => '', '~theme.' . HeaderToggle::MOBILE => ''], true, HtmlDocument::class],
     ]);
+});
+
+describe('HeaderToggle::insert', function () {
+    it('starts or ends an empty position at the ends of the whole list', function () {
+        $list = [(object) ['p' => 'x']];
+        $in = fn(object $o): bool => ($o->p ?? null) === 'y';
+        $menu = fn(object $o): bool => false;
+
+        expect(HeaderToggle::insert($list, (object) ['t' => 1], 'start', $in, $menu)[0])->toHaveProperty('t')
+            ->and(HeaderToggle::insert($list, (object) ['t' => 1], 'end', $in, $menu)[1])->toHaveProperty('t');
+    });
 });

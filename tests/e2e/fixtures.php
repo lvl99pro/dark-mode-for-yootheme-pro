@@ -7,6 +7,8 @@
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
+//   lightweight - synthetic on top of the site's real main sheet, as a captured style is: the diff
+//               must transfer less than the full sheet, which a few-rule sheet never does
 //   cleanup   - remove state, files and the toggle test page (leaves the sandbox as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
@@ -63,12 +65,13 @@ if ($mode !== 'cleanup') {
     }
 }
 
-if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header'], true)) {
+if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'lightweight'], true)) {
     $src = sys_get_temp_dir() . '/darkmode-e2e-' . bin2hex(random_bytes(4));
     mkdir($src);
     file_put_contents(
         "{$src}/theme.{$themeId}.css",
         "/* YOOtheme Pro v0.0.0 compiled on 2026-12-10T00:00:00+00:00 (darkmode e2e fixture) */\n"
+        . ($mode === 'lightweight' ? mainSheetBody(get_template_directory() . "/css/theme.{$themeId}.css") : '')
         . "html{background:#101214;color:#e6e6e6}\n.uk-section-default{background:#101214}\n"
         . ($mode === 'lowcontrast' ? ".uk-text-emphasis{color:#151515}\n.uk-text-muted{color:#202020!important}\n" : ''),
     );
@@ -116,4 +119,10 @@ function darkImageNodes(callable $node, string $dir, string $rel): array
         $node('panel', ['title' => 'e2e panel', 'image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-panel', 'image_width' => 400]),
         $node('image', ['image' => "{$rel}/hero-light.jpg", 'image_alt' => 'e2e-plain', 'image_width' => 200]),
     ];
+}
+
+/** The site's compiled main sheet without its "YOOtheme Pro … compiled" header comment. */
+function mainSheetBody(string $path): string
+{
+    return (string) preg_replace('~^/\*.*?\*/\s*~s', '', (string) file_get_contents($path)) . "\n";
 }

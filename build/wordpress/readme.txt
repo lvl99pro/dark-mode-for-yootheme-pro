@@ -33,7 +33,9 @@ Source code, issue tracker and Joomla package: https://github.com/lvl99pro/dark-
 
 = Privacy =
 
-The plugin makes no external requests and sets no cookies. The visitor's choice is stored in the browser (`localStorage`, key `darkmode`) and never sent to the server.
+The plugin sets no cookies and sends nothing about visitors anywhere. The visitor's choice is stored in the browser (`localStorage`, key `darkmode`) and never sent to the server.
+
+When you capture a style that uses Google Fonts, the plugin downloads those fonts to your server once, the same way YOOtheme Pro does for your main style, so visitors load them from your site. If that download fails, the captured style keeps YOOtheme's link to Google Fonts and visitors' browsers then fetch the fonts from Google, as they would for the main style.
 
 == Installation ==
 
@@ -58,7 +60,9 @@ Choose "Your main style is: dark" when capturing; the captured style then become
 
 = I installed an earlier version from GitHub (folder "darkmode"). =
 
-Up to 0.9.0 the plugin installed into `wp-content/plugins/darkmode`. This version uses the folder `dark-mode-for-yootheme-pro`, so WordPress lists both. Deactivate the older copy, then delete it: your schemes and settings are kept. Until the older copy is deactivated, the new one waits and says so in the admin.
+Up to 0.9.0 the plugin installed into `wp-content/plugins/darkmode`. This version uses the folder `dark-mode-for-yootheme-pro`, so WordPress lists both. Activate the new copy first (it waits and says so while the older copy is active), then deactivate the older copy and delete it: your schemes and settings are kept.
+
+Delete the older copy only while the new one is active: an inactive plugin does not run, so it cannot keep the data that the older copy's uninstaller removes. Deleting the new copy while the older one is still installed removes nothing.
 
 == Changelog ==
 
@@ -67,4 +71,4 @@ The full history is in CHANGELOG.md: https://github.com/lvl99pro/dark-mode-for-y
 == Upgrade Notice ==
 
 = {{VERSION}} =
-The plugin folder is now dark-mode-for-yootheme-pro. If you installed 0.9.0 or earlier from GitHub, deactivate and delete the older "darkmode" copy afterwards; your settings are kept.
+The plugin folder is now dark-mode-for-yootheme-pro. If you installed 0.9.0 or earlier from GitHub: activate this copy first, then deactivate and delete the older "darkmode" copy; your settings are kept.

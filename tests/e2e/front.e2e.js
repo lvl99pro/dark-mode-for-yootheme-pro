@@ -76,6 +76,24 @@ async page => {
     check('no flash: scheme applied before <body> is parsed', atBody && atBody.scheme === 'dark' && atBody.alt === 'all', JSON.stringify(atBody));
   });
 
+  // No unstyled paint: saved "dark" on an OS in light mode, alternate sheet not cached and slow.
+  // The parser did not make that link render-blocking (its media did not match), so head.js must.
+  await scenario({ colorScheme: 'light' }, async (p, ctx) => {
+    await ctx.route(/\/darkmode\/theme\.\d+\.alt[^/]*\.css/, async route => {
+      await p.waitForTimeout(1500); // run-code has no setTimeout
+      await route.continue();
+    });
+    await p.addInitScript(() => window.localStorage.setItem('darkmode', 'dark'));
+    await p.goto(base + '/', { waitUntil: 'load' });
+    await p.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0, null, { timeout: 10000 }).catch(() => {});
+    const t = await p.evaluate(() => {
+      const fcp = performance.getEntriesByName('first-contentful-paint')[0];
+      const alt = performance.getEntriesByType('resource').filter(e => /\/darkmode\/theme\.\d+\.alt/.test(e.name));
+      return { fcp: fcp ? Math.round(fcp.startTime) : null, alt: alt.map(e => Math.round(e.responseEnd)), copies: document.querySelectorAll('link[blocking]').length, hidden: document.documentElement.style.visibility };
+    });
+    check('no unstyled paint: first paint waits for a slow alternate sheet', t.fcp !== null && t.alt.length > 0 && t.fcp >= Math.min(...t.alt) && t.copies === 0 && t.hidden === '', JSON.stringify(t));
+  });
+
   await scenario({ colorScheme: 'dark', javaScriptEnabled: false }, async p => {
     await p.goto(base + '/');
     const s = await probe(p);

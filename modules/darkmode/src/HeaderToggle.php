@@ -145,6 +145,43 @@ final class HeaderToggle
     }
 
     /**
+     * Places the toggle in a header position's item list, the same way on WordPress and Joomla:
+     * "start" = right after the position's menu items at the head of the list (YOOtheme puts the
+     * logo and the location menu in front of them on WordPress; on Joomla the menu is a module),
+     * "end" = after the widgets/modules. YOOtheme then adds its own search, social and dialog
+     * items around them (its "start" ones first, its "end" ones last), and counts the toggle as one
+     * item in split and push indexes, exactly like those.
+     *
+     * @param list<object> $items the whole list (Joomla: every position, in order)
+     * @param 'start'|'end' $edge
+     * @param callable(object): bool $inPosition
+     * @param callable(object): bool $isMenu
+     * @return list<object>
+     */
+    public static function insert(array $items, object $item, string $edge, callable $inPosition, callable $isMenu): array
+    {
+        $at = null;
+        foreach ($items as $i => $current) {
+            if (!$inPosition($current)) {
+                continue;
+            }
+            if ($edge === 'end') {
+                $at = $i + 1;
+            } elseif ($isMenu($current)) {
+                $at = $i + 1;
+            } else {
+                $at ??= $i;
+                break;
+            }
+        }
+        // No item in the position yet: start goes in front, end at the back.
+        $at ??= $edge === 'start' ? 0 : count($items);
+        array_splice($items, $at, 0, [$item]);
+
+        return $items;
+    }
+
+    /**
      * null = render nothing (no alternate scheme and not in the customizer); otherwise whether the
      * toggle is visible right away (customizer preview) or revealed by toggle.js (site).
      */

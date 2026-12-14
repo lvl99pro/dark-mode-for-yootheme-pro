@@ -69,7 +69,13 @@ final class HeaderModules
                 'type' => 'darkmode-toggle',
                 'params' => json_encode(['layout' => 'blank']),
             ];
-            $edge === 'start' ? array_unshift($modules, $module) : $modules[] = $module;
+            $modules = HeaderToggle::insert(
+                array_values($modules),
+                $module,
+                $edge,
+                static fn(object $m): bool => ($m->position ?? null) === $position,
+                static fn(object $m): bool => ($m->module ?? null) === 'mod_menu',
+            );
         }
 
         $event->setArgument('modules', $modules);

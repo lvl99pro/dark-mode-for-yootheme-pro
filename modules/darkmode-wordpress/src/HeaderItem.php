@@ -19,7 +19,8 @@ use function YOOtheme\app;
  * with dynamic_sidebar() and adds its own items (logo, search, social) in a `dynamic_sidebar_after`
  * listener at priority 10, from the public `WidgetsListener::$widgets` list. This runs at 9 and
  * appends one more item there, so YOOtheme lays it out like its own (uk-navbar-item, split/push).
- * `is_active_sidebar` makes an otherwise empty position render.
+ * `is_active_sidebar` makes an otherwise empty position render. Like YOOtheme's own listeners, both
+ * do nothing in the admin and in cron, where no header is rendered.
  */
 final class HeaderItem
 {
@@ -31,6 +32,10 @@ final class HeaderItem
      */
     public function isActive($active, $sidebar): bool
     {
+        if (!self::front()) {
+            return (bool) $active;
+        }
+
         return (bool) $active || ($this->placement((string) $sidebar) !== null && $this->live() !== null);
     }
 
@@ -39,6 +44,9 @@ final class HeaderItem
      */
     public function append($sidebar): void
     {
+        if (!self::front()) {
+            return;
+        }
         $sidebar = (string) $sidebar;
         $edge = $this->placement($sidebar);
         $visible = $this->live();
@@ -59,11 +67,22 @@ final class HeaderItem
             'content' => HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible),
         ];
 
-        $items = $listener->widgets[$sidebar] ?? [];
-        $edge === 'start' ? array_unshift($items, $item) : $items[] = $item;
-        $listener->widgets[$sidebar] = $items;
+        // YOOtheme names a Navigation Menu widget's type "menu" (WidgetsListener::createWidget).
+        $listener->widgets[$sidebar] = HeaderToggle::insert(
+            $listener->widgets[$sidebar] ?? [],
+            $item,
+            $edge,
+            static fn(object $widget): bool => true,
+            static fn(object $widget): bool => ($widget->type ?? null) === 'menu',
+        );
 
         Assets::register(app(Metadata::class), dirname(__DIR__, 2) . '/darkmode/assets');
+    }
+
+    /** Same condition YOOtheme uses to register its widget listeners. */
+    private static function front(): bool
+    {
+        return !is_admin() && !wp_doing_cron();
     }
 
     /** @return 'start'|'end'|null */

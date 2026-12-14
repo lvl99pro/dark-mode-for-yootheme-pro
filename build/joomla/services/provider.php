@@ -9,17 +9,14 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
-use Joomla\Event\DispatcherInterface;
 use Joomla\Plugin\System\DarkMode\Extension\DarkMode;
 
 return new class () implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, function (Container $container) {
-            $plugin = new DarkMode(
-                $container->get(DispatcherInterface::class),
-                (array) PluginHelper::getPlugin('system', 'darkmode'),
-            );
+            // Config-only constructor (Joomla 5.3+): passing the dispatcher first is deprecated.
+            $plugin = new DarkMode((array) PluginHelper::getPlugin('system', 'darkmode'));
             $plugin->setApplication(Factory::getApplication());
 
             return $plugin;
