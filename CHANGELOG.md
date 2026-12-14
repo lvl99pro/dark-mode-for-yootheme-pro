@@ -40,6 +40,13 @@ generated sheets and the per-element dark images.
 - CI also runs the unit suite on the PHP 8.3 floor (`bin/test-floor.sh`: the test tools resolved for 8.3
   in a temporary copy; the lockfile stays on 8.4).
 
+### Added
+
+- Joomla: update notifications. The plugin now declares an update server, so Joomla lists new versions
+  under System → Update → Extensions and installs them from the GitHub release (checked with the
+  package's SHA-512). Sites on 0.10.1 or older install this version by hand once; later versions then
+  show up in Joomla's update list.
+
 ## [0.10.1] - 2026-12-13
 
 Fixes from the 0.10.0 technical and security review. Upgrading keeps every stored setting, the
