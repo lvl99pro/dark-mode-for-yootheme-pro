@@ -28,7 +28,7 @@ return [
             // After YOOtheme's LoadCustomizerData (0), which loads the Header and Mobile panels.
             Listener\LoadHeaderFields::class => ['@handle', -5],
         ],
-        // Per-element dark images; both listeners are no-ops below YOOtheme Pro 5.0.53.
+        // Per-element dark images; both listeners are no-ops below YOOtheme Pro 5.0.59.
         'builder.type' => [Listener\LoadDarkImages::class => '@type'],
         // Before YOOtheme's own image listeners (30…0), so the final markup comes back to us.
         'html.image' => [Listener\LoadDarkImages::class => ['@image', 40]],

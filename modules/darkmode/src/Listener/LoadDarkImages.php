@@ -9,7 +9,7 @@ use YOOtheme\Config;
 use YOOtheme\Html\HtmlElement;
 
 /**
- * Wires DarkImages only on YOOtheme Pro >= 5.0.53 (see DarkImages::MIN_YOOTHEME).
+ * Wires DarkImages only on YOOtheme Pro >= 5.0.59 (see DarkImages::MIN_YOOTHEME).
  */
 final class LoadDarkImages
 {

@@ -4,13 +4,14 @@
  * plugin's option and the sheets it captured, on every site of a multisite network. YOOtheme's own
  * files are never touched.
  *
- * An older copy in the "darkmode" folder (0.9.0 and earlier) reads the same option and files: while it
- * is still installed nothing is removed, so deleting this copy never breaks the one still in use.
+ * An older copy in the "darkmode" (0.9.0 and earlier) or "dark-mode-for-yootheme-pro" (0.10.x) folder
+ * reads the same option and files: while one is still installed nothing is removed, so deleting this
+ * copy never breaks the one still in use.
  */
 
 defined('WP_UNINSTALL_PLUGIN') || exit();
 
-if (is_file(WP_PLUGIN_DIR . '/darkmode/darkmode.php')) {
+if (is_file(WP_PLUGIN_DIR . '/darkmode/darkmode.php') || is_file(WP_PLUGIN_DIR . '/dark-mode-for-yootheme-pro/dark-mode-for-yootheme-pro.php')) {
     return;
 }
 

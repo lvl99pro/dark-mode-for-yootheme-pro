@@ -204,19 +204,30 @@ final class CustomizerCapture
         return mb_substr($label, 0, 100);
     }
 
+    /**
+     * Unlike YOOtheme's own save, a failed download is not kept as a remote @import: the captured
+     * sheet would then make every visitor's browser contact Google. The capture fails instead, and
+     * the administrator can try again.
+     *
+     * @throws \RuntimeException
+     */
     private static function localFonts(StyleFontLoader $fonts, string $css): string
     {
+        $match = $fonts->parse($css);
+        if ($match === []) {
+            return $css;
+        }
+        [$import, $url] = $match;
+
         try {
-            if ($match = $fonts->parse($css)) {
-                [$import, $url] = $match;
-                if ($local = $fonts->css($url, Path::get('~theme/css'))) {
-                    return str_replace($import, $local, $css);
-                }
-            }
-        } catch (\RuntimeException) {
-            // Same as YOOtheme: keep the remote @import when the fonts cannot be downloaded.
+            $local = $fonts->css($url, Path::get('~theme/css'));
+        } catch (\Exception $e) {
+            throw new \RuntimeException('The Google Fonts of this style could not be downloaded to your server, so nothing was captured. Try again later.', 0, $e); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- $e is the cause, not output; the message is escaped where it is printed
+        }
+        if ($local === null || $local === '') {
+            throw new \RuntimeException('The Google Fonts of this style could not be downloaded to your server, so nothing was captured. Try again later.');
         }
 
-        return $css;
+        return str_replace($import, $local, $css);
     }
 }

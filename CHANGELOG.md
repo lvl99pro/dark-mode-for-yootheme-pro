@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-17
+
+Fixes from the wordpress.org review of 0.10.2, and YOOtheme Pro 5.0.59 as the new minimum. Upgrading
+keeps every stored setting, the captured or generated sheets and the per-element dark images; on
+WordPress the new folder takes over the settings of a copy installed from GitHub (see below).
+
+Tested with WordPress 7.2 (e2e 111/111, Plugin Check 2.2.0 clean) and Joomla 6.2.2 (e2e 121/121,
+upgrade from 0.10.3), YOOtheme Pro 5.0.59, PHP 8.4 and 8.3 (unit tests).
+
+### Changed
+
+- WordPress: the plugin is now called *Yoolab Dark Mode for YOOtheme Pro*, with the folder and text
+  domain `yoolab-dark-mode-for-yootheme-pro`, as wordpress.org asks for a distinctive first word. A copy
+  installed from GitHub in the `dark-mode-for-yootheme-pro` (0.10.x) or `darkmode` (0.9.0 and earlier)
+  folder is detected: the new copy waits while it is active, and deleting it keeps every setting and
+  captured sheet.
+- When the Google Fonts of a style cannot be downloaded to the server, the capture (or the automatic
+  generation) now fails with a message, instead of keeping YOOtheme's link to Google Fonts in the
+  alternate sheet. Visitors' browsers never contact Google because of this plugin.
+- WordPress package: PHP files that run code when loaded start with the plain
+  `defined('ABSPATH') || exit;` guard (the shared CMS-neutral guard is rewritten by `bin/build.sh`);
+  the toggle element's `content.php` template gains a guard.
+
+- Minimum YOOtheme Pro is now 5.0.59, the newest release with a security fix (CVE-2026-149343).
+  Below it, per-element dark images stay off (previously below 5.0.53).
+
+### Fixed
+
+- WordPress readme: the Privacy and External services sections no longer contradict each other.
+
 ## [0.10.3] - 2026-12-14
 
 Packaging release for the Joomla Extensions Directory. No code change; the WordPress package only
