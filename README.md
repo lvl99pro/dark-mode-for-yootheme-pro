@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.10.3 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (tested on WordPress 7.2 and 6.4, Joomla 6.2 and 5.4), YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.11.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.0 tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.59+, PHP 8.3+.
 - **WordPress name:** *Yoolab Dark Mode for YOOtheme Pro*, folder and text domain
   `yoolab-dark-mode-for-yootheme-pro` (wordpress.org asked for a distinctive first word). The Joomla
   package keeps *System - Dark Mode for YOOtheme Pro*.

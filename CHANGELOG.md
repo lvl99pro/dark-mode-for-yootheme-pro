@@ -4,9 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-17
 
-Fixes from the wordpress.org review of 0.10.2. The Joomla package only changes its version.
+Fixes from the wordpress.org review of 0.10.2, and YOOtheme Pro 5.0.59 as the new minimum. Upgrading
+keeps every stored setting, the captured or generated sheets and the per-element dark images; on
+WordPress the new folder takes over the settings of a copy installed from GitHub (see below).
+
+Tested with WordPress 7.2 (e2e 111/111, Plugin Check 2.2.0 clean) and Joomla 6.2.2 (e2e 121/121,
+upgrade from 0.10.3), YOOtheme Pro 5.0.59, PHP 8.4 and 8.3 (unit tests).
 
 ### Changed
 
