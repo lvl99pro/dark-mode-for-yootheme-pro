@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.11.1 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.x tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.59+, PHP 8.3+.
+- **Status:** 0.11.2 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.x tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.59+, PHP 8.3+.
 - **Name:** *Yoolab Dark Mode for YOOtheme Pro* (wordpress.org asked for a distinctive first word);
   WordPress folder and text domain `yoolab-dark-mode-for-yootheme-pro`, Joomla plugin
   *System - Yoolab Dark Mode for YOOtheme Pro* (element `darkmode`, unchanged). Up to 0.11.0 the
@@ -110,7 +110,7 @@ versions exactly like the main image; the plugin never builds an image URL itsel
 - Without JavaScript the main image is shown. Section and column background images are not covered.
 
 **Joomla:**
-- Install `darkmode-joomla-<version>.zip` and enable *System - Yoolab Dark Mode for YOOtheme Pro*. The plugin
+- Install `yoolab-dark-mode-for-yootheme-pro-joomla-<version>.zip` and enable *System - Yoolab Dark Mode for YOOtheme Pro*. The plugin
   order does not matter: it boots after YOOtheme by event priority.
 - The plugin options page lists every YOOtheme Pro template style (Joomla can have several), each
   with its own Capture and Remove buttons.
@@ -144,7 +144,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
 composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.10.1      # -> dist/darkmode-{wordpress,joomla}-0.10.1.zip + SHA256SUMS
+bin/build.sh all 0.11.2      # -> dist/yoolab-dark-mode-for-yootheme-pro-{wordpress,joomla}-0.11.2.zip + SHA256SUMS
 tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
 ```
 
@@ -175,7 +175,7 @@ MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICE
 to 0.7.0 were published under GPL-2.0-or-later and stay available under it. YOOtheme Pro is not
 included; see `NOTICE`.
 
-The Joomla package (`darkmode-joomla-<version>.zip`) is distributed under **GPL-2.0-or-later**, because
+The Joomla package (`yoolab-dark-mode-for-yootheme-pro-joomla-<version>.zip`) is distributed under **GPL-2.0-or-later**, because
 the Joomla Extensions Directory lists GPL extensions only. The MIT License allows this: `bin/build.sh`
 swaps in the GPL text (`LICENSE.txt`), adds a GPL notice to every PHP file and sets the manifest
 `<license>`. The code is the same; take it from this repository under MIT, or from that package under

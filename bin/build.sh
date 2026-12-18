@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Builds installable packages into dist/: darkmode-wordpress-<version>.zip and
-# darkmode-joomla-<version>.zip, plus the Joomla update feed darkmode-joomla-update.xml. Replaces the Starter Plugin's Taskfile (no go-task needed).
+# Builds installable packages into dist/: yoolab-dark-mode-for-yootheme-pro-wordpress-<version>.zip and
+# yoolab-dark-mode-for-yootheme-pro-joomla-<version>.zip, plus the Joomla update feed
+# yoolab-dark-mode-for-yootheme-pro-joomla-update.xml and its copy under the old name
+# darkmode-joomla-update.xml (see update_xml). Replaces the Starter Plugin's Taskfile (no go-task needed).
 # The WordPress zip installs into its wordpress.org slug folder (yoolab-dark-mode-for-yootheme-pro;
 # "darkmode" up to 0.9.0, "dark-mode-for-yootheme-pro" in 0.10.x); the Joomla one into
 # plugins/system/darkmode.
 #
 # Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
 set -euo pipefail
+
+# Release file names start with the project slug (up to 0.11.1 they started with "darkmode-").
+name=yoolab-dark-mode-for-yootheme-pro
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"
@@ -46,8 +51,8 @@ stage() {
     [[ "$cms" == joomla ]] && relabel_gpl "$dir"
     [[ "$cms" == wordpress ]] && wordpress_guards "$dir"
 
-    (cd "$dist/$cms" && rm -f "$dist/darkmode-$cms-$version.zip" && zip -qr "$dist/darkmode-$cms-$version.zip" "$folder")
-    echo "build: $dist/darkmode-$cms-$version.zip"
+    (cd "$dist/$cms" && rm -f "$dist/$name-$cms-$version.zip" && zip -qr "$dist/$name-$cms-$version.zip" "$folder")
+    echo "build: $dist/$name-$cms-$version.zip"
 }
 
 # relabel_gpl <dir>: the Joomla package is distributed under GPL-2.0-or-later, because the Joomla
@@ -106,14 +111,14 @@ wordpress_guards() {
 }
 
 # update_xml: the Joomla update feed for this version (manifest <updateservers>). Attach it to the
-# GitHub release, so ".../releases/latest/download/darkmode-joomla-update.xml" always names the
+# GitHub release, so ".../releases/latest/download/<feed>" always names the
 # newest. Platform and PHP minimums match build/joomla/script.php (the installer also refuses Joomla
 # below 5.4.12 / 6.2.2, which the feed cannot express).
 update_xml() {
-    local zip="darkmode-joomla-$version.zip"
+    local zip="$name-joomla-$version.zip"
     local sha
     sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
-    cat >"$dist/darkmode-joomla-update.xml" <<XML
+    cat >"$dist/$name-joomla-update.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
     <update>
@@ -134,7 +139,9 @@ update_xml() {
     </update>
 </updates>
 XML
-    echo "build: $dist/darkmode-joomla-update.xml"
+    # Sites installed up to 0.11.1 read the feed under its old name: attach this copy to every release.
+    cp "$dist/$name-joomla-update.xml" "$dist/darkmode-joomla-update.xml"
+    echo "build: $dist/$name-joomla-update.xml (+ copy darkmode-joomla-update.xml)"
 }
 
 case "$target" in
@@ -155,5 +162,5 @@ case "$target" in
 esac
 
 # Checksums of this version's packages, for whoever downloads them.
-(cd "$dist" && sha256sum darkmode-*-"$version".zip >SHA256SUMS)
+(cd "$dist" && sha256sum "$name"-*-"$version".zip >SHA256SUMS)
 echo "build: $dist/SHA256SUMS"

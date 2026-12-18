@@ -76,6 +76,9 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 
 == Changelog ==
 
+= 0.11.2 =
+* Changed: release files are named after the project (yoolab-dark-mode-for-yootheme-pro-…). No code change.
+
 = 0.11.1 =
 * Changed: the project is now called Yoolab Dark Mode for YOOtheme Pro everywhere; the source moved to https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro. No code change.
 
