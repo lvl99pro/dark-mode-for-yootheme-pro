@@ -76,6 +76,9 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 
 == Changelog ==
 
+= 0.11.1 =
+* Changed: the project is now called Yoolab Dark Mode for YOOtheme Pro everywhere; the source moved to https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro. No code change.
+
 = 0.11.0 =
 * Changed: the plugin is now called Yoolab Dark Mode for YOOtheme Pro; folder and text domain `yoolab-dark-mode-for-yootheme-pro`. Copies installed from GitHub are detected and their settings kept.
 * Changed: requires YOOtheme Pro 5.0.59 or newer (the newest release with a security fix); dark images stay off below it.
