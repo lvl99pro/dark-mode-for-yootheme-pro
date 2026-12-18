@@ -24,9 +24,11 @@
             </fieldset>
         </fields>
     </config>
-    <!-- Joomla's update feed. bin/build.sh writes darkmode-joomla-update.xml, which is attached to every
-         GitHub release, so "latest" always names the newest. No spaces or line breaks inside <server>. -->
+    <!-- Joomla's update feed. bin/build.sh writes yoolab-dark-mode-for-yootheme-pro-joomla-update.xml, which
+         is attached to every GitHub release, so "latest" always names the newest. Sites installed up to
+         0.11.1 read darkmode-joomla-update.xml: every release also attaches that copy. No spaces or line
+         breaks inside <server>. -->
     <updateservers>
-        <server type="extension" name="Yoolab Dark Mode for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/latest/download/darkmode-joomla-update.xml</server>
+        <server type="extension" name="Yoolab Dark Mode for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/latest/download/yoolab-dark-mode-for-yootheme-pro-joomla-update.xml</server>
     </updateservers>
 </extension>

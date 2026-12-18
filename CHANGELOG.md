@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.2] - 2026-12-17
+
+Release file names only; no code change.
+
+Tested with WordPress 7.2 and Joomla 6.2.2 (e2e, upgrade from 0.11.1), YOOtheme Pro 5.0.59.
+
+### Changed
+
+- Release files are named after the project: `yoolab-dark-mode-for-yootheme-pro-wordpress-<version>.zip`,
+  `yoolab-dark-mode-for-yootheme-pro-joomla-<version>.zip` and the Joomla update feed
+  `yoolab-dark-mode-for-yootheme-pro-joomla-update.xml`, which the manifest now reads. Every release
+  also attaches the feed as `darkmode-joomla-update.xml`, so sites installed up to 0.11.1 keep
+  receiving updates.
+
 ## [0.11.1] - 2026-12-17
 
 Name and address change only; no code change. Upgrading keeps every setting and captured sheet.
