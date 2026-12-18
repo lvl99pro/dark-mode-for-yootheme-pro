@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <extension type="plugin" group="system" method="upgrade">
-    <name>System - Dark Mode for YOOtheme Pro</name>
+    <name>System - Yoolab Dark Mode for YOOtheme Pro</name>
     <author>Lucas C.S.</author>
     <authorEmail>lucascs@protonmail.com</authorEmail>
     <authorUrl>https://github.com/lucascouts</authorUrl>
     <version>{{VERSION}}</version>
     <description>Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.</description>
     <creationDate>{{DATE}}</creationDate>
-    <copyright>(C) 2026 Dark Mode for YOOtheme Pro contributors</copyright>
+    <copyright>(C) 2026 Yoolab Dark Mode for YOOtheme Pro contributors</copyright>
     <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\DarkMode</namespace>
     <scriptfile>script.php</scriptfile>
@@ -27,6 +27,6 @@
     <!-- Joomla's update feed. bin/build.sh writes darkmode-joomla-update.xml, which is attached to every
          GitHub release, so "latest" always names the newest. No spaces or line breaks inside <server>. -->
     <updateservers>
-        <server type="extension" name="Dark Mode for YOOtheme Pro">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/latest/download/darkmode-joomla-update.xml</server>
+        <server type="extension" name="Yoolab Dark Mode for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/latest/download/darkmode-joomla-update.xml</server>
     </updateservers>
 </extension>

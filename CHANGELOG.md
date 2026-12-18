@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The project is now called *Yoolab Dark Mode for YOOtheme Pro* everywhere: the Joomla plugin is
+  *System - Yoolab Dark Mode for YOOtheme Pro* (same element `darkmode`, so updates and settings are
+  unaffected), and the repository moves to `yoolab-dev/yoolab-dark-mode-for-yootheme-pro`. GitHub
+  redirects the old address, so the Joomla update feed of installed sites keeps working.
+
 ## [0.11.0] - 2026-12-17
 
 Fixes from the wordpress.org review of 0.10.2, and YOOtheme Pro 5.0.59 as the new minimum. Upgrading

@@ -29,7 +29,7 @@ Requires YOOtheme Pro 5.0.59 or newer (older versions have known security flaws)
 
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This plugin is not affiliated with or endorsed by YOOtheme GmbH; it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-Source code, issue tracker and Joomla package: https://github.com/yoolab-dev/dark-mode-for-yootheme-pro
+Source code, issue tracker and Joomla package: https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro
 
 = Privacy =
 
@@ -95,7 +95,7 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 = 0.10.0 =
 * Changed: plugin folder and text domain are now `dark-mode-for-yootheme-pro`; readme for WordPress.org; Plugin Check passes.
 
-The full history is in CHANGELOG.md: https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/blob/main/CHANGELOG.md
+The full history is in CHANGELOG.md: https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/blob/main/CHANGELOG.md
 
 == Upgrade Notice ==
 

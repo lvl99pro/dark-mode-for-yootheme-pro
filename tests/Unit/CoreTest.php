@@ -435,7 +435,7 @@ describe('HeadTags', function () {
 
         // Printed inline on every page (it must run before first paint): keep it small.
         expect($js)->toStartWith('(function () {')
-            ->and($js)->not->toContain('Dark Mode for YOOtheme Pro')
+            ->and($js)->not->toContain('Yoolab Dark Mode for YOOtheme Pro')
             ->and($js)->not->toContain('/*')
             ->and($js)->not->toContain("\n ")
             // Inline on every page: keep it small (about 4.2 KB with the first-paint hold and cross-tab sync, 1.6 KB gzip).

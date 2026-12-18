@@ -1,4 +1,4 @@
-/* Dark Mode for YOOtheme Pro — inlined right after the two theme stylesheets, before first paint.
+/* Yoolab Dark Mode for YOOtheme Pro — inlined right after the two theme stylesheets, before first paint.
  * Reads everything from the <link> tags (no server values): #darkmode-base / #darkmode-alt with
  * data-scheme="light|dark". Preference in localStorage['darkmode']: "light" | "dark" (absent = auto).
  * Without JavaScript the links' media queries already follow the OS setting.
