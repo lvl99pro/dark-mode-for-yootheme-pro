@@ -93,6 +93,21 @@ describe('SheetValidator', function () {
     ]);
 });
 
+describe('SheetValidator fonts', function () {
+    it('refuses a sheet that would make visitors load fonts from Google', function (string $css) {
+        expect(fn() => SheetValidator::validateLocalFonts(SHEET . $css))->toThrow(InvalidSheet::class, 'Google Fonts');
+    })->with([
+        'YOOtheme @import' => ['@import url(https://fonts.googleapis.com/css2?family=Inter);'],
+        'quoted @import' => ["@import url('https://fonts.googleapis.com/css?family=Roboto');"],
+        'font file' => ["@font-face{src:url(https://fonts.gstatic.com/s/inter/v1/a.woff2) format('woff2')}"],
+    ]);
+
+    it('accepts local fonts', function () {
+        SheetValidator::validateLocalFonts(SHEET . "@font-face{src:url(../fonts/inter-a.woff2) format('woff2')}");
+        expect(true)->toBeTrue();
+    });
+});
+
 describe('State', function () {
     it('round-trips through the option array', function () {
         $s = state(Scheme::Dark);
@@ -160,6 +175,14 @@ describe('SheetStore', function () {
             ->and($this->store->has($state))->toBeTrue()
             ->and($this->store->altUrl(1, true))->toBe('https://example.test/uploads/darkmode/theme.1.alt.rtl.css')
             ->and(glob($this->dir . '/uploads/darkmode/*.tmp'))->toBe([]);
+    });
+
+    it('refuses to capture or generate from a sheet that still links Google Fonts', function () {
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '@import url(https://fonts.googleapis.com/css2?family=Inter);');
+
+        expect(fn() => $this->store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable()))->toThrow(InvalidSheet::class, 'Google Fonts')
+            ->and(fn() => $this->store->generate(1, new DateTimeImmutable()))->toThrow(InvalidSheet::class, 'Google Fonts')
+            ->and(is_file($this->store->altPath(1)))->toBeFalse();
     });
 
     it('rewrites relative font and image URLs, keeping the hash of the original sheet', function () {

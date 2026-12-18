@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Fixes from the wordpress.org review of 0.10.2. The Joomla package only changes its version.
+
+### Changed
+
+- WordPress: the plugin is now called *Yoolab Dark Mode for YOOtheme Pro*, with the folder and text
+  domain `yoolab-dark-mode-for-yootheme-pro`, as wordpress.org asks for a distinctive first word. A copy
+  installed from GitHub in the `dark-mode-for-yootheme-pro` (0.10.x) or `darkmode` (0.9.0 and earlier)
+  folder is detected: the new copy waits while it is active, and deleting it keeps every setting and
+  captured sheet.
+- When the Google Fonts of a style cannot be downloaded to the server, the capture (or the automatic
+  generation) now fails with a message, instead of keeping YOOtheme's link to Google Fonts in the
+  alternate sheet. Visitors' browsers never contact Google because of this plugin.
+- WordPress package: PHP files that run code when loaded start with the plain
+  `defined('ABSPATH') || exit;` guard (the shared CMS-neutral guard is rewritten by `bin/build.sh`);
+  the toggle element's `content.php` template gains a guard.
+
+### Fixed
+
+- WordPress readme: the Privacy and External services sections no longer contradict each other.
+
 ## [0.10.3] - 2026-12-14
 
 Packaging release for the Joomla Extensions Directory. No code change; the WordPress package only

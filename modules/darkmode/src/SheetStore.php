@@ -206,8 +206,10 @@ final class SheetStore
     private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
     {
         SheetValidator::validate($css);
+        SheetValidator::validateLocalFonts($css);
         if ($rtl !== null) {
             SheetValidator::validate($rtl);
+            SheetValidator::validateLocalFonts($rtl);
         }
 
         $this->ensureDir();
