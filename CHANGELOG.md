@@ -22,6 +22,9 @@ Fixes from the wordpress.org review of 0.10.2. The Joomla package only changes i
   `defined('ABSPATH') || exit;` guard (the shared CMS-neutral guard is rewritten by `bin/build.sh`);
   the toggle element's `content.php` template gains a guard.
 
+- Minimum YOOtheme Pro is now 5.0.59, the newest release with a security fix (CVE-2026-149343).
+  Below it, per-element dark images stay off (previously below 5.0.53).
+
 ### Fixed
 
 - WordPress readme: the Privacy and External services sections no longer contradict each other.

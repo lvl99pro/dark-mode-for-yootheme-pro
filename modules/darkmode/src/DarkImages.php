@@ -21,14 +21,15 @@ use YOOtheme\Html\HtmlElement;
  *    `data-darkmode-src` / `data-darkmode-srcset`. head.js swaps them before first paint.
  *
  * The plugin never builds or signs an image URL itself; YOOtheme's image handler does. Still,
- * the feature touches the image pipeline, so it stays off below YOOtheme Pro 5.0.53
- * (CVE-2026-102785, unauthenticated RCE in the image handler of 5.0.0–5.0.52).
+ * the feature touches the image pipeline, so it stays off below YOOtheme Pro 5.0.59, the plugin's
+ * minimum: the newest release with a security fix (5.0.53 fixed CVE-2026-102785, an unauthenticated
+ * RCE in the image handler; 5.0.59 fixed CVE-2026-149343).
  */
 final class DarkImages
 {
     public const FIELD = 'darkmode_image';
 
-    public const MIN_YOOTHEME = '5.0.53';
+    public const MIN_YOOTHEME = '5.0.59';
 
     /** @var list<array{string, string}|null> one frame per template being rendered: [light, dark] */
     private static array $stack = [];

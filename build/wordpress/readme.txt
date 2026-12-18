@@ -25,7 +25,7 @@ Yoolab Dark Mode adds a second color scheme to a YOOtheme Pro site and lets visi
 * **Lightweight mode:** load only the color changes instead of the full second stylesheet.
 * Works with page caches and static export: the HTML is the same for every visitor.
 
-Requires YOOtheme Pro 5.0.53 or newer (older versions have a critical security flaw in their image handling). Also available for Joomla.
+Requires YOOtheme Pro 5.0.59 or newer (older versions have known security flaws). Also available for Joomla.
 
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This plugin is not affiliated with or endorsed by YOOtheme GmbH; it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
@@ -49,7 +49,7 @@ This plugin connects to one external service, from your server, only when an adm
 
 == Installation ==
 
-1. Make sure YOOtheme Pro 5.0.53 or newer is the active theme.
+1. Make sure YOOtheme Pro 5.0.59 or newer is the active theme.
 2. Install and activate the plugin.
 3. Open the YOOtheme customizer, go to *Settings → Dark Mode* and either capture a dark style you designed or click **Generate automatically**.
 4. Add the toggle: the **Color Scheme Toggle** element in the builder (group *Yoolab*), or *Layout → Header → Color Scheme Toggle*.
@@ -78,6 +78,7 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 
 = 0.11.0 =
 * Changed: the plugin is now called Yoolab Dark Mode for YOOtheme Pro; folder and text domain `yoolab-dark-mode-for-yootheme-pro`. Copies installed from GitHub are detected and their settings kept.
+* Changed: requires YOOtheme Pro 5.0.59 or newer (the newest release with a security fix); dark images stay off below it.
 * Changed: when the Google Fonts of a captured style cannot be downloaded, the capture fails instead of keeping a link to Google Fonts, so visitors' browsers never contact Google because of this plugin.
 
 = 0.10.3 =

@@ -100,8 +100,8 @@ pages that contain a toggle.
 items…) gets a **Dark Mode Image** field right below it. While the dark scheme is active, that image is
 shown instead, before the page is first painted. YOOtheme resizes it and builds its WebP/AVIF
 versions exactly like the main image; the plugin never builds an image URL itself. Notes:
-- Requires YOOtheme Pro 5.0.53 or later (older versions have a critical flaw in their image
-  handler, CVE-2026-102785); below it the field is not offered and nothing is changed.
+- Requires YOOtheme Pro 5.0.59 or later (older versions have known security flaws: CVE-2026-102785
+  in the image handler, fixed in 5.0.53, and CVE-2026-149343, fixed in 5.0.59); below it the field is not offered and nothing is changed.
 - Use the same aspect ratio as the main image: the width and height attributes come from it.
 - Lazy-loaded images download only the version that is shown. An image set to load immediately
   (above the fold) may download both versions in the dark scheme.
