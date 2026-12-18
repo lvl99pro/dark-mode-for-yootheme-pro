@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Hand-written runtime doubles of the few WordPress functions LegacyCopy and uninstall.php call.
+// Hand-written runtime doubles of the few WordPress functions OlderCopy and uninstall.php call.
 // State lives in $GLOBALS['wp'] so each test can reset it with wpReset(). Not WordPress code.
 
 /** @param array<string, mixed> $state */

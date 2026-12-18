@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds installable packages into dist/: darkmode-wordpress-<version>.zip and
 # darkmode-joomla-<version>.zip, plus the Joomla update feed darkmode-joomla-update.xml. Replaces the Starter Plugin's Taskfile (no go-task needed).
-# The WordPress zip installs into its wordpress.org slug folder (dark-mode-for-yootheme-pro; up to
-# 0.9.0 it was "darkmode"); the Joomla one into plugins/system/darkmode.
+# The WordPress zip installs into its wordpress.org slug folder (yoolab-dark-mode-for-yootheme-pro;
+# "darkmode" up to 0.9.0, "dark-mode-for-yootheme-pro" in 0.10.x); the Joomla one into
+# plugins/system/darkmode.
 #
 # Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
 set -euo pipefail
@@ -22,7 +23,7 @@ stage() {
     local cms="$1"
     shift
     local folder=darkmode
-    [[ "$cms" == wordpress ]] && folder=dark-mode-for-yootheme-pro
+    [[ "$cms" == wordpress ]] && folder=yoolab-dark-mode-for-yootheme-pro
     local dir="$dist/$cms/$folder"
 
     rm -rf "$dir"
@@ -43,6 +44,7 @@ stage() {
     # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
     [[ "$cms" == wordpress ]] || rm "$dir/composer.json" "$dir/composer.lock"
     [[ "$cms" == joomla ]] && relabel_gpl "$dir"
+    [[ "$cms" == wordpress ]] && wordpress_guards "$dir"
 
     (cd "$dist/$cms" && rm -f "$dist/darkmode-$cms-$version.zip" && zip -qr "$dist/darkmode-$cms-$version.zip" "$folder")
     echo "build: $dist/darkmode-$cms-$version.zip"
@@ -79,13 +81,28 @@ relabel_gpl() {
         echo 'Dark Mode for YOOtheme Pro (Joomla package)'
         echo 'This package is distributed under the GNU General Public License, version 2 or later (see'
         echo 'LICENSE.txt). Its source code is also available under the MIT License at'
-        echo 'https://github.com/lvl99pro/dark-mode-for-yootheme-pro.'
+        echo 'https://github.com/yoolab-dev/dark-mode-for-yootheme-pro.'
         echo
         echo 'vendor/composer: the Composer autoloader (https://getcomposer.org), MIT License, see'
         echo 'vendor/composer/LICENSE.'
         echo
         sed -n '/^Third-party material/,$p' "$root/NOTICE"
     } >"$dir/NOTICE"
+}
+
+# wordpress_guards <dir>: the shared files guard direct access for both CMSs
+# (`if (!defined('ABSPATH')) { defined('_JEXEC') || exit; }`), a form the wordpress.org review tools do
+# not recognise. The WordPress package gets the plain `defined('ABSPATH') || exit;`. Every PHP file
+# that runs code when loaded (all but class files in src/ and Composer's vendor/) must then carry an
+# ABSPATH guard, or uninstall.php's WP_UNINSTALL_PLUGIN one.
+wordpress_guards() {
+    local dir="$1"
+    while IFS= read -r -d '' file; do
+        perl -0pi -e "s/if \(!defined\('ABSPATH'\)\) \{\n    defined\('_JEXEC'\) \|\| exit;\n\}/defined('ABSPATH') || exit;/" "$file"
+        grep -q '_JEXEC' "$file" && { echo "build: Joomla guard left in $file" >&2; exit 1; }
+        grep -qE "^defined\('(ABSPATH|WP_UNINSTALL_PLUGIN)'\) \|\| exit(\(\))?;" "$file" \
+            || { echo "build: no ABSPATH guard in $file" >&2; exit 1; }
+    done < <(find "$dir" \( -path "$dir/vendor" -o -path '*/src' \) -prune -o -name '*.php' -print0)
 }
 
 # update_xml: the Joomla update feed for this version (manifest <updateservers>). Attach it to the
@@ -107,9 +124,9 @@ update_xml() {
         <folder>system</folder>
         <client>site</client>
         <version>$version</version>
-        <infourl title="Release notes">https://github.com/lvl99pro/dark-mode-for-yootheme-pro/releases/tag/v$version</infourl>
+        <infourl title="Release notes">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/tag/v$version</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/lvl99pro/dark-mode-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>

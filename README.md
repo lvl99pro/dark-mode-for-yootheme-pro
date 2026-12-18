@@ -6,7 +6,10 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.10.3 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (tested on WordPress 7.2 and 6.4, Joomla 6.2 and 5.4), YOOtheme Pro 5.0, PHP 8.3+.
+- **Status:** 0.11.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.0 tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.59+, PHP 8.3+.
+- **WordPress name:** *Yoolab Dark Mode for YOOtheme Pro*, folder and text domain
+  `yoolab-dark-mode-for-yootheme-pro` (wordpress.org asked for a distinctive first word). The Joomla
+  package keeps *System - Dark Mode for YOOtheme Pro*.
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT; the Joomla package is distributed under GPL-2.0-or-later (see License). Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -97,8 +100,8 @@ pages that contain a toggle.
 items…) gets a **Dark Mode Image** field right below it. While the dark scheme is active, that image is
 shown instead, before the page is first painted. YOOtheme resizes it and builds its WebP/AVIF
 versions exactly like the main image; the plugin never builds an image URL itself. Notes:
-- Requires YOOtheme Pro 5.0.53 or later (older versions have a critical flaw in their image
-  handler, CVE-2026-102785); below it the field is not offered and nothing is changed.
+- Requires YOOtheme Pro 5.0.59 or later (older versions have known security flaws: CVE-2026-102785
+  in the image handler, fixed in 5.0.53, and CVE-2026-149343, fixed in 5.0.59); below it the field is not offered and nothing is changed.
 - Use the same aspect ratio as the main image: the width and height attributes come from it.
 - Lazy-loaded images download only the version that is shown. An image set to load immediately
   (above the fold) may download both versions in the dark scheme.
@@ -159,7 +162,7 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 | `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
-| `build/wordpress/dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
+| `build/wordpress/yoolab-dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
 | `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
 | `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
 | `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |

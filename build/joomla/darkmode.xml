@@ -27,6 +27,6 @@
     <!-- Joomla's update feed. bin/build.sh writes darkmode-joomla-update.xml, which is attached to every
          GitHub release, so "latest" always names the newest. No spaces or line breaks inside <server>. -->
     <updateservers>
-        <server type="extension" name="Dark Mode for YOOtheme Pro">https://github.com/lvl99pro/dark-mode-for-yootheme-pro/releases/latest/download/darkmode-joomla-update.xml</server>
+        <server type="extension" name="Dark Mode for YOOtheme Pro">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/latest/download/darkmode-joomla-update.xml</server>
     </updateservers>
 </extension>

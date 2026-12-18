@@ -39,9 +39,10 @@ beforeEach(function () {
 });
 
 describe('DarkImages', function () {
-    it('needs YOOtheme Pro 5.0.53 or later (CVE-2026-102785)', function () {
-        expect(DarkImages::supported('5.0.53'))->toBeTrue()
-            ->and(DarkImages::supported('5.0.58'))->toBeTrue()
+    it('needs YOOtheme Pro 5.0.59 or later (CVE-2026-102785, CVE-2026-149343)', function () {
+        expect(DarkImages::supported('5.0.59'))->toBeTrue()
+            ->and(DarkImages::supported('5.0.60'))->toBeTrue()
+            ->and(DarkImages::supported('5.0.58'))->toBeFalse()
             ->and(DarkImages::supported('5.0.52'))->toBeFalse()
             ->and(DarkImages::supported('4.5.33'))->toBeFalse()
             ->and(DarkImages::supported(null))->toBeFalse()
