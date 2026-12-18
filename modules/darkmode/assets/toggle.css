@@ -1,4 +1,4 @@
-/* Dark Mode for YOOtheme Pro — toggle element. Colours come from UIkit classes of the active style. */
+/* Yoolab Dark Mode for YOOtheme Pro — toggle element. Colours come from UIkit classes of the active style. */
 .darkmode-toggle[hidden] { display: none !important; }
 .darkmode-toggle svg { display: block; flex: none; }
 

@@ -66,7 +66,7 @@ return new class () implements InstallerScriptInterface {
         }
 
         Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Dark Mode for YOOtheme Pro needs ' . implode(' and ', $problems) . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars('Yoolab Dark Mode for YOOtheme Pro needs ' . implode(' and ', $problems) . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
             'error',
         );
 

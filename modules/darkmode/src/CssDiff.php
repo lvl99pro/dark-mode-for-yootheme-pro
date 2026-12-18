@@ -57,7 +57,7 @@ final class CssDiff
             return '';
         }
 
-        return '/* Dark Mode for YOOtheme Pro: lightweight ' . $altScheme->value . " scheme (generated) */\n"
+        return '/* Yoolab Dark Mode for YOOtheme Pro: lightweight ' . $altScheme->value . " scheme (generated) */\n"
             . self::render($emit, 'html:not([data-color-scheme="' . $altScheme->opposite()->value . '"])');
     }
 

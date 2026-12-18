@@ -57,7 +57,7 @@ stage() {
 # shipped with its own licence), the manifest <license> tag, and a NOTICE that says so.
 relabel_gpl() {
     local dir="$1"
-    local notice='/**\n * Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Dark Mode for YOOtheme Pro contributors\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
+    local notice='/**\n * Yoolab Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Yoolab Dark Mode for YOOtheme Pro contributors\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
     local guard='^\\?defined\(.?_JEXEC.?\) or (die|exit);'
     rm "$dir/LICENSE"
     while IFS= read -r -d '' file; do
@@ -78,10 +78,10 @@ relabel_gpl() {
     sed -i 's|<license>MIT</license>|<license>GNU General Public License version 2 or later; see LICENSE.txt</license>|' "$dir/darkmode.xml"
     grep -q '<license>GNU General Public License' "$dir/darkmode.xml" || { echo "build: manifest licence not relabelled" >&2; exit 1; }
     {
-        echo 'Dark Mode for YOOtheme Pro (Joomla package)'
+        echo 'Yoolab Dark Mode for YOOtheme Pro (Joomla package)'
         echo 'This package is distributed under the GNU General Public License, version 2 or later (see'
         echo 'LICENSE.txt). Its source code is also available under the MIT License at'
-        echo 'https://github.com/yoolab-dev/dark-mode-for-yootheme-pro.'
+        echo 'https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro.'
         echo
         echo 'vendor/composer: the Composer autoloader (https://getcomposer.org), MIT License, see'
         echo 'vendor/composer/LICENSE.'
@@ -117,16 +117,16 @@ update_xml() {
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
     <update>
-        <name>System - Dark Mode for YOOtheme Pro</name>
-        <description>Dark Mode for YOOtheme Pro $version</description>
+        <name>System - Yoolab Dark Mode for YOOtheme Pro</name>
+        <description>Yoolab Dark Mode for YOOtheme Pro $version</description>
         <element>darkmode</element>
         <type>plugin</type>
         <folder>system</folder>
         <client>site</client>
         <version>$version</version>
-        <infourl title="Release notes">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/tag/v$version</infourl>
+        <infourl title="Release notes">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/tag/v$version</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/dark-mode-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>

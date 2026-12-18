@@ -1,4 +1,4 @@
-# Dark Mode for YOOtheme Pro
+# Yoolab Dark Mode for YOOtheme Pro
 
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**, or one **generated from your main style** when you have none.
@@ -7,9 +7,11 @@ YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not a
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
 - **Status:** 0.11.0 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.0 tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.59+, PHP 8.3+.
-- **WordPress name:** *Yoolab Dark Mode for YOOtheme Pro*, folder and text domain
-  `yoolab-dark-mode-for-yootheme-pro` (wordpress.org asked for a distinctive first word). The Joomla
-  package keeps *System - Dark Mode for YOOtheme Pro*.
+- **Name:** *Yoolab Dark Mode for YOOtheme Pro* (wordpress.org asked for a distinctive first word);
+  WordPress folder and text domain `yoolab-dark-mode-for-yootheme-pro`, Joomla plugin
+  *System - Yoolab Dark Mode for YOOtheme Pro* (element `darkmode`, unchanged). Up to 0.11.0 the
+  project was called *Dark Mode for YOOtheme Pro*, in the repository `dark-mode-for-yootheme-pro`
+  (GitHub redirects the old address).
 - **Spec:** [`../docs/specs/dark-mode.md`](../docs/specs/dark-mode.md)
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT; the Joomla package is distributed under GPL-2.0-or-later (see License). Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
@@ -108,7 +110,7 @@ versions exactly like the main image; the plugin never builds an image URL itsel
 - Without JavaScript the main image is shown. Section and column background images are not covered.
 
 **Joomla:**
-- Install `darkmode-joomla-<version>.zip` and enable *System - Dark Mode for YOOtheme Pro*. The plugin
+- Install `darkmode-joomla-<version>.zip` and enable *System - Yoolab Dark Mode for YOOtheme Pro*. The plugin
   order does not matter: it boots after YOOtheme by event priority.
 - The plugin options page lists every YOOtheme Pro template style (Joomla can have several), each
   with its own Capture and Remove buttons.

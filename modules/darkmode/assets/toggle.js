@@ -1,4 +1,4 @@
-/* Dark Mode for YOOtheme Pro — toggle element runtime (deferred).
+/* Yoolab Dark Mode for YOOtheme Pro — toggle element runtime (deferred).
  * Drives every [data-darkmode-toggle] through window.darkmode (set by the inline head script).
  * Without head.js (nothing captured, or the customizer) the toggles stay hidden on the site. */
 (function () {
