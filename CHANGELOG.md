@@ -4,7 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.11.1] - 2026-12-17
+
+Name and address change only; no code change. Upgrading keeps every setting and captured sheet.
+
+Tested with WordPress 7.2 and Joomla 6.2.2 (e2e, upgrade from 0.11.0), YOOtheme Pro 5.0.59.
 
 ### Changed
 
